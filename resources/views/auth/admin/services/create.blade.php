@@ -1,0 +1,17 @@
+@extends('layouts.admin')
+
+@section('title', 'Tambah Layanan')
+
+@section('content')
+<div class="bg-white rounded-3 p-4 shadow-sm" style="max-width:700px;">
+    <form method="POST" action="{{ route('admin.services.store') }}">
+        @csrf
+        @include('admin.services._form')
+
+        <div class="d-flex gap-2 mt-4">
+            <button type="submit" class="btn btn-brand">Simpan</button>
+            <a href="{{ route('admin.services.index') }}" class="btn btn-outline-secondary">Batal</a>
+        </div>
+    </form>
+</div>
+@endsection
