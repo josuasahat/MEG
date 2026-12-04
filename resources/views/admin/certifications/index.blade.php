@@ -1,71 +1,50 @@
 @extends('layouts.admin')
 
-@section('title', 'Sertifikat & Penghargaan')
+@section('title', 'Sertifikat & penghargaan')
+@section('crumb', 'Konten website')
+@section('actions')
+    <a href="{{ route('admin.certifications.create') }}" class="btn btn--primary"><i data-lucide="plus" aria-hidden="true"></i> Tambah</a>
+@endsection
 
 @section('content')
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <h6 class="mb-0">Daftar Sertifikat & Penghargaan</h6>
-    <a href="{{ route('admin.certifications.create') }}" class="btn btn-brand btn-sm">
-        <i class="bi bi-plus-lg"></i> Tambah
-    </a>
-</div>
-
-<div class="bg-white rounded-3 p-4 shadow-sm">
-    <div class="table-responsive">
-        <table class="table table-hover align-middle">
-            <thead>
-                <tr class="text-secondary small">
-                    <th>Logo/Badge</th>
-                    <th>Nama</th>
-                    <th>Jenis</th>
-                    <th>Penerbit</th>
-                    <th>Tahun</th>
-                    <th>Status</th>
-                    <th class="text-end">Aksi</th>
-                </tr>
-            </thead>
-            <tbody>
-                @forelse ($certifications as $item)
-                    <tr>
-                        <td>
-                            @if ($item->image_url)
-                                <img src="{{ $item->image_url }}" style="width:50px;height:50px;object-fit:contain;background:#f8f9fa;" class="rounded p-1">
-                            @else
-                                <span class="text-secondary small">-</span>
-                            @endif
-                        </td>
-                        <td>{{ $item->name }}</td>
-                        <td>
-                            @if ($item->type === 'award')
-                                <span class="badge bg-warning text-dark">Penghargaan</span>
-                            @else
-                                <span class="badge bg-info text-dark">Sertifikat</span>
-                            @endif
-                        </td>
-                        <td>{{ $item->issuer ?: '-' }}</td>
-                        <td>{{ $item->year ?: '-' }}</td>
-                        <td>
-                            @if ($item->is_active)
-                                <span class="badge bg-success">Aktif</span>
-                            @else
-                                <span class="badge bg-secondary">Nonaktif</span>
-                            @endif
-                        </td>
-                        <td class="text-end">
-                            <a href="{{ route('admin.certifications.edit', $item) }}" class="btn btn-sm btn-outline-secondary">Edit</a>
-                            <form action="{{ route('admin.certifications.destroy', $item) }}" method="POST" class="d-inline" onsubmit="return confirm('Yakin hapus data ini?');">
-                                @csrf
-                                @method('DELETE')
-                                <button type="submit" class="btn btn-sm btn-outline-danger">Hapus</button>
-                            </form>
-                        </td>
-                    </tr>
-                @empty
-                    <tr><td colspan="7" class="text-center text-secondary">Belum ada sertifikat/penghargaan.</td></tr>
-                @endforelse
-            </tbody>
-        </table>
-    </div>
-    <div class="mt-3">{{ $certifications->links() }}</div>
+<div class="panel">
+    @if ($certifications->isEmpty())
+        <x-admin.empty icon="award" title="Belum ada sertifikat atau penghargaan" text="Tambahkan sertifikasi dan penghargaan untuk memperkuat kredibilitas di website." :href="route('admin.certifications.create')" cta="Tambah sertifikat" />
+    @else
+        <div class="table-wrap">
+            <table class="table">
+                <thead><tr><th class="num">#</th><th>Badge</th><th>Nama</th><th>Jenis</th><th>Penerbit</th><th>Status</th><th class="actions"><span class="sr-only">Aksi</span></th></tr></thead>
+                <tbody>
+                    @foreach ($certifications as $item)
+                        <tr>
+                            <td class="num">{{ $item->order }}</td>
+                            <td class="cell-media">
+                                @if ($item->image_url)
+                                    <img src="{{ $item->image_url }}" alt="" class="thumb thumb--contain">
+                                @else
+                                    <span class="thumb-empty"><i data-lucide="{{ $item->type === 'award' ? 'trophy' : 'badge-check' }}" aria-hidden="true"></i></span>
+                                @endif
+                            </td>
+                            <td class="cell-main"><div class="row-title">{{ $item->name }}</div></td>
+                            <td>
+                                @if ($item->type === 'award')
+                                    <span class="badge badge--gold">Penghargaan</span>
+                                @else
+                                    <span class="badge badge--teal">Sertifikat</span>
+                                @endif
+                            </td>
+                            <td data-label="Penerbit"><span class="row-sub">{{ collect([$item->issuer, $item->year])->filter()->implode(', ') ?: '-' }}</span></td>
+                            <td><x-admin.status :active="$item->is_active" /></td>
+                            <td class="actions">
+                                <x-admin.edit-link :href="route('admin.certifications.edit', $item)" :what="$item->name" />
+                                <x-admin.delete :action="route('admin.certifications.destroy', $item)" :what="$item->name" />
+                            </td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </div>
+        {{ $certifications->links() }}
+    @endif
 </div>
 @endsection

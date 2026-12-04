@@ -1,17 +1,10 @@
 @extends('layouts.admin')
 
-@section('title', 'Tambah Nilai Perusahaan')
+@section('title', 'Tambah nilai')
+@section('crumb')<a href="{{ route('admin.company-values.index') }}">Nilai perusahaan</a>@endsection
 
 @section('content')
-<div class="bg-white rounded-3 p-4 shadow-sm" style="max-width:1900px;">
-    <form method="POST" action="{{ route('admin.company-values.store') }}">
-        @csrf
-        @include('admin.company-values._form')
-
-        <div class="d-flex gap-2 mt-4">
-            <button type="submit" class="btn btn-brand">Simpan</button>
-            <a href="{{ route('admin.company-values.index') }}" class="btn btn-outline-secondary">Batal</a>
-        </div>
-    </form>
-</div>
+<x-admin.form-page :action="route('admin.company-values.store')" :back="route('admin.company-values.index')" submit="Tambah nilai">
+    @include('admin.company-values._form')
+</x-admin.form-page>
 @endsection

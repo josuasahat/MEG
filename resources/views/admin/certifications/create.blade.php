@@ -1,17 +1,10 @@
 @extends('layouts.admin')
 
-@section('title', 'Tambah Sertifikat/Penghargaan')
+@section('title', 'Tambah sertifikat')
+@section('crumb')<a href="{{ route('admin.certifications.index') }}">Sertifikat & penghargaan</a>@endsection
 
 @section('content')
-<div class="bg-white rounded-3 p-4 shadow-sm" style="max-width:1900px;">
-    <form method="POST" action="{{ route('admin.certifications.store') }}" enctype="multipart/form-data">
-        @csrf
-        @include('admin.certifications._form')
-
-        <div class="d-flex gap-2 mt-4">
-            <button type="submit" class="btn btn-brand">Simpan</button>
-            <a href="{{ route('admin.certifications.index') }}" class="btn btn-outline-secondary">Batal</a>
-        </div>
-    </form>
-</div>
+<x-admin.form-page :action="route('admin.certifications.store')" :back="route('admin.certifications.index')" submit="Tambah" files>
+    @include('admin.certifications._form')
+</x-admin.form-page>
 @endsection

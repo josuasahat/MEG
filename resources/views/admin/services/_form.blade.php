@@ -1,36 +1,23 @@
-<div class="mb-3">
-    <label class="form-label">Judul Layanan</label>
-    <input type="text" name="title" class="form-control" value="{{ old('title', $service->title ?? '') }}" required>
+<div class="field">
+    <label for="f-title">Judul layanan</label>
+    <input id="f-title" type="text" name="title" class="input" value="{{ old('title', $service->title ?? '') }}" required maxlength="255" placeholder="contoh: Custom Web Development">
 </div>
 
-<div class="mb-3">
-    <label class="form-label">
-        Nama Icon (lucide.dev)
-        <a href="https://lucide.dev/icons/" target="_blank" class="small">lihat daftar icon &rarr;</a>
-    </label>
-    <input type="text" name="icon" class="form-control" value="{{ old('icon', $service->icon ?? 'monitor') }}" placeholder="contoh: monitor, smartphone, layers, database">
-    <div class="form-text">Tulis nama icon persis seperti di lucide.dev, format kebab-case (contoh: check-circle-2).</div>
+<x-admin.icon name="icon" :value="$service->icon ?? 'monitor'" />
+
+<div class="field">
+    <label for="f-description">Deskripsi <span class="count" id="c-description"></span></label>
+    <textarea id="f-description" name="description" rows="3" class="input" required data-count="c-description">{{ old('description', $service->description ?? '') }}</textarea>
+    <p class="hint">Satu atau dua kalimat tentang apa yang klien dapatkan.</p>
 </div>
 
-<div class="mb-3">
-    <label class="form-label">Deskripsi</label>
-    <textarea name="description" rows="3" class="form-control" required>{{ old('description', $service->description ?? '') }}</textarea>
+<div class="field">
+    <label for="f-benefits">Poin benefit <span class="opt">(satu baris satu poin)</span></label>
+    <textarea id="f-benefits" name="benefits" rows="4" class="input" data-chips="lines" placeholder="Performa tinggi&#10;SEO friendly">{{ old('benefits', isset($service) ? implode("\n", $service->benefits ?? []) : '') }}</textarea>
+    <div class="chips" aria-hidden="true"></div>
 </div>
 
-<div class="mb-3">
-    <label class="form-label">Poin Benefit (satu baris = satu poin)</label>
-    <textarea name="benefits" rows="3" class="form-control" placeholder="Performa Tinggi&#10;SEO Friendly">{{ old('benefits', isset($service) ? implode("\n", $service->benefits ?? []) : '') }}</textarea>
-</div>
-
-<div class="row">
-    <div class="col-md-6 mb-3">
-        <label class="form-label">Urutan Tampil</label>
-        <input type="number" name="order" class="form-control" value="{{ old('order', $service->order ?? 0) }}" min="0">
-    </div>
-    <div class="col-md-6 mb-3 d-flex align-items-end">
-        <div class="form-check">
-            <input class="form-check-input" type="checkbox" name="is_active" id="is_active" value="1" {{ old('is_active', $service->is_active ?? true) ? 'checked' : '' }}>
-            <label class="form-check-label" for="is_active">Tampilkan di website</label>
-        </div>
-    </div>
+<div class="cols-2">
+    <x-admin.order :value="$service->order ?? 0" />
+    <x-admin.toggle :checked="$service->is_active ?? true" />
 </div>

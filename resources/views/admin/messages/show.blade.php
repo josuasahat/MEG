@@ -1,42 +1,41 @@
 @extends('layouts.admin')
 
-@section('title', 'Detail Pesan')
+@section('title', 'Pesan dari ' . $message->name)
+@section('crumb')<a href="{{ route('admin.messages.index') }}">Pesan masuk</a>@endsection
+@section('actions')
+    <a href="mailto:{{ $message->email }}?subject={{ rawurlencode('Re: ' . ($message->service_needed ?: 'Pesan Anda di website PT Main Epic Global')) }}" class="btn btn--primary"><i data-lucide="reply" aria-hidden="true"></i> Balas via email</a>
+@endsection
 
 @section('content')
-<div class="bg-white rounded-3 p-4 shadow-sm" style="max-width:1900px;">
-    <div class="mb-3">
-        <div class="text-secondary small">Nama</div>
-        <div class="fw-semibold">{{ $message->name }}</div>
-    </div>
-    <div class="mb-3">
-        <div class="text-secondary small">Email</div>
-        <div class="fw-semibold">
-            <a href="mailto:{{ $message->email }}">{{ $message->email }}</a>
+<div class="letter">
+    <article class="panel">
+        <div class="panel__head">
+            <div>
+                <h2>{{ $message->service_needed ?: 'Pesan umum' }}</h2>
+                <p>Masuk {{ $message->created_at->locale('id')->translatedFormat('l, d F Y, H:i') }} WIB</p>
+            </div>
         </div>
-    </div>
-    <div class="mb-3">
-        <div class="text-secondary small">Kebutuhan Proyek</div>
-        <div class="fw-semibold">{{ $message->service_needed ?: '-' }}</div>
-    </div>
-    <div class="mb-3">
-        <div class="text-secondary small">Tanggal Masuk</div>
-        <div class="fw-semibold">{{ $message->created_at->format('d M Y, H:i') }} WIB</div>
-    </div>
-    <div class="mb-4">
-        <div class="text-secondary small">Pesan</div>
-        <div class="border rounded-3 p-3 bg-light" style="white-space: pre-wrap;">{{ $message->message }}</div>
-    </div>
+        <div class="letter__body">{{ $message->message }}</div>
+    </article>
 
-    <div class="d-flex gap-2">
-        <a href="mailto:{{ $message->email }}" class="btn btn-brand">
-            <i class="bi bi-reply"></i> Balas via Email
-        </a>
-        <a href="{{ route('admin.messages.index') }}" class="btn btn-outline-secondary">Kembali</a>
-        <form action="{{ route('admin.messages.destroy', $message) }}" method="POST" class="ms-auto" onsubmit="return confirm('Yakin hapus pesan ini?');">
-            @csrf
-            @method('DELETE')
-            <button type="submit" class="btn btn-outline-danger"><i class="bi bi-trash"></i> Hapus</button>
-        </form>
-    </div>
+    <aside class="panel">
+        <ul class="meta">
+            <li><span>Nama</span><strong>{{ $message->name }}</strong></li>
+            <li>
+                <span>Email</span>
+                <strong><a href="mailto:{{ $message->email }}">{{ $message->email }}</a></strong>
+            </li>
+            <li><span>Kebutuhan proyek</span><strong>{{ $message->service_needed ?: 'Belum ditentukan' }}</strong></li>
+            <li><span>Diterima</span><strong>{{ $message->created_at->locale('id')->diffForHumans() }}</strong></li>
+        </ul>
+        <div class="form-foot" style="position:static">
+            <a href="{{ route('admin.messages.index') }}" class="btn btn--sm"><i data-lucide="arrow-left" aria-hidden="true"></i> Kembali</a>
+            <form action="{{ route('admin.messages.destroy', $message) }}" method="POST" data-confirm="Pesan dari {{ $message->name }} akan dihapus permanen." style="margin-left:auto">
+                @csrf
+                @method('DELETE')
+                <button type="submit" class="btn btn--sm btn--danger"><i data-lucide="trash-2" aria-hidden="true"></i> Hapus</button>
+            </form>
+        </div>
+    </aside>
 </div>
 @endsection

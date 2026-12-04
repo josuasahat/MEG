@@ -1,57 +1,41 @@
 @extends('layouts.admin')
 
-@section('title', 'Nilai Perusahaan')
+@section('title', 'Nilai perusahaan')
+@section('crumb', 'Konten website')
+@section('actions')
+    <a href="{{ route('admin.company-values.create') }}" class="btn btn--primary"><i data-lucide="plus" aria-hidden="true"></i> Tambah nilai</a>
+@endsection
 
 @section('content')
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <h6 class="mb-0">Daftar Nilai Perusahaan </h6>
-    <a href="{{ route('admin.company-values.create') }}" class="btn btn-brand btn-sm">
-        <i class="bi bi-plus-lg"></i> Tambah Nilai
-    </a>
-</div>
-
-<div class="bg-white rounded-3 p-4 shadow-sm">
-    <div class="table-responsive">
-        <table class="table table-hover align-middle">
-            <thead>
-                <tr class="text-secondary small">
-                    <th>Urutan</th>
-                    <th>Judul</th>
-                    <th>Icon</th>
-                    <th>Warna</th>
-                    <th>Status</th>
-                    <th class="text-end">Aksi</th>
-                </tr>
-            </thead>
-            <tbody>
-                @forelse ($companyValues as $value)
-                    <tr>
-                        <td>{{ $value->order }}</td>
-                        <td>{{ $value->title }}</td>
-                        <td><code>{{ $value->icon }}</code></td>
-                        <td class="text-capitalize">{{ $value->color }}</td>
-                        <td>
-                            @if ($value->is_active)
-                                <span class="badge bg-success">Aktif</span>
-                            @else
-                                <span class="badge bg-secondary">Nonaktif</span>
-                            @endif
-                        </td>
-                        <td class="text-end">
-                            <a href="{{ route('admin.company-values.edit', $value) }}" class="btn btn-sm btn-outline-secondary">Edit</a>
-                            <form action="{{ route('admin.company-values.destroy', $value) }}" method="POST" class="d-inline" onsubmit="return confirm('Yakin hapus nilai perusahaan ini?');">
-                                @csrf
-                                @method('DELETE')
-                                <button type="submit" class="btn btn-sm btn-outline-danger">Hapus</button>
-                            </form>
-                        </td>
-                    </tr>
-                @empty
-                    <tr><td colspan="6" class="text-center text-secondary">Belum ada nilai perusahaan.</td></tr>
-                @endforelse
-            </tbody>
-        </table>
-    </div>
-    <div class="mt-3">{{ $companyValues->links() }}</div>
+@php $swatch = ['gold' => '#d89319', 'navy' => '#203e7a', 'teal' => '#59b0ba']; @endphp
+<div class="panel">
+    @if ($companyValues->isEmpty())
+        <x-admin.empty icon="gem" title="Belum ada nilai perusahaan" text="Nilai tampil sebagai deretan benang berwarna di bawah bagian Tentang." :href="route('admin.company-values.create')" cta="Tambah nilai" />
+    @else
+        <div class="table-wrap">
+            <table class="table">
+                <thead><tr><th class="num">#</th><th>Nilai</th><th>Warna</th><th>Status</th><th class="actions"><span class="sr-only">Aksi</span></th></tr></thead>
+                <tbody>
+                    @foreach ($companyValues as $value)
+                        <tr>
+                            <td class="num">{{ $value->order }}</td>
+                            <td class="cell-main">
+                                <span class="code"><i data-lucide="{{ $value->icon ?: 'sparkles' }}" aria-hidden="true"></i></span>
+                                <span class="row-title" style="margin-left:.5rem">{{ $value->title }}</span>
+                                <div class="row-sub" style="margin-top:.25rem">{{ Str::limit($value->description, 90) }}</div>
+                            </td>
+                            <td data-label="Warna"><span style="display:inline-flex;align-items:center;gap:.4rem"><span class="swatch" style="background:{{ $swatch[$value->color] ?? '#d89319' }}"></span>{{ ucfirst($value->color) }}</span></td>
+                            <td><x-admin.status :active="$value->is_active" /></td>
+                            <td class="actions">
+                                <x-admin.edit-link :href="route('admin.company-values.edit', $value)" :what="$value->title" />
+                                <x-admin.delete :action="route('admin.company-values.destroy', $value)" :what="'nilai ' . $value->title" />
+                            </td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </div>
+        {{ $companyValues->links() }}
+    @endif
 </div>
 @endsection
