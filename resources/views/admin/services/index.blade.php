@@ -1,55 +1,40 @@
 @extends('layouts.admin')
 
-@section('title', 'Kelola Layanan')
+@section('title', 'Layanan')
+@section('crumb', 'Konten website')
+@section('actions')
+    <a href="{{ route('admin.services.create') }}" class="btn btn--primary"><i data-lucide="plus" aria-hidden="true"></i> Tambah layanan</a>
+@endsection
 
 @section('content')
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <h6 class="mb-0">Daftar Layanan</h6>
-    <a href="{{ route('admin.services.create') }}" class="btn btn-brand btn-sm">
-        <i class="bi bi-plus-lg"></i> Tambah Layanan
-    </a>
-</div>
-
-<div class="bg-white rounded-3 p-4 shadow-sm">
-    <div class="table-responsive">
-        <table class="table table-hover align-middle">
-            <thead>
-                <tr class="text-secondary small">
-                    <th>Urutan</th>
-                    <th>Judul</th>
-                    <th>Icon</th>
-                    <th>Status</th>
-                    <th class="text-end">Aksi</th>
-                </tr>
-            </thead>
-            <tbody>
-                @forelse ($services as $service)
-                    <tr>
-                        <td>{{ $service->order }}</td>
-                        <td>{{ $service->title }}</td>
-                        <td><code>{{ $service->icon }}</code></td>
-                        <td>
-                            @if ($service->is_active)
-                                <span class="badge bg-success">Aktif</span>
-                            @else
-                                <span class="badge bg-secondary">Nonaktif</span>
-                            @endif
-                        </td>
-                        <td class="text-end">
-                            <a href="{{ route('admin.services.edit', $service) }}" class="btn btn-sm btn-outline-secondary">Edit</a>
-                            <form action="{{ route('admin.services.destroy', $service) }}" method="POST" class="d-inline" onsubmit="return confirm('Yakin hapus layanan ini?');">
-                                @csrf
-                                @method('DELETE')
-                                <button type="submit" class="btn btn-sm btn-outline-danger">Hapus</button>
-                            </form>
-                        </td>
-                    </tr>
-                @empty
-                    <tr><td colspan="5" class="text-center text-secondary">Belum ada layanan.</td></tr>
-                @endforelse
-            </tbody>
-        </table>
-    </div>
-    <div class="mt-3">{{ $services->links() }}</div>
+<div class="panel">
+    @if ($services->isEmpty())
+        <x-admin.empty icon="layers" title="Belum ada layanan" text="Layanan tampil sebagai daftar interaktif di bagian Layanan pada website." :href="route('admin.services.create')" cta="Tambah layanan pertama" />
+    @else
+        <div class="table-wrap">
+            <table class="table">
+                <thead><tr><th class="num">#</th><th>Layanan</th><th>Benefit</th><th>Status</th><th class="actions"><span class="sr-only">Aksi</span></th></tr></thead>
+                <tbody>
+                    @foreach ($services as $service)
+                        <tr>
+                            <td class="num">{{ $service->order }}</td>
+                            <td class="cell-main">
+                                <span class="code"><i data-lucide="{{ $service->icon ?: 'monitor' }}" aria-hidden="true"></i></span>
+                                <span class="row-title" style="margin-left:.5rem">{{ $service->title }}</span>
+                                <div class="row-sub" style="margin-top:.25rem">{{ Str::limit($service->description, 90) }}</div>
+                            </td>
+                            <td data-label="Benefit">{{ count($service->benefits ?? []) }} poin</td>
+                            <td><x-admin.status :active="$service->is_active" /></td>
+                            <td class="actions">
+                                <x-admin.edit-link :href="route('admin.services.edit', $service)" :what="$service->title" />
+                                <x-admin.delete :action="route('admin.services.destroy', $service)" :what="'layanan ' . $service->title" />
+                            </td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </div>
+        {{ $services->links() }}
+    @endif
 </div>
 @endsection

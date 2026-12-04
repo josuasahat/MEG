@@ -1,18 +1,10 @@
 @extends('layouts.admin')
 
-@section('title', 'Edit Partner/Klien')
+@section('title', 'Edit partner')
+@section('crumb')<a href="{{ route('admin.partners.index') }}">Partner & klien</a>@endsection
 
 @section('content')
-<div class="bg-white rounded-3 p-4 shadow-sm" style="max-width:1900px;">
-    <form method="POST" action="{{ route('admin.partners.update', $partner) }}" enctype="multipart/form-data">
-        @csrf
-        @method('PUT')
-        @include('admin.partners._form')
-
-        <div class="d-flex gap-2 mt-4">
-            <button type="submit" class="btn btn-brand">Simpan Perubahan</button>
-            <a href="{{ route('admin.partners.index') }}" class="btn btn-outline-secondary">Batal</a>
-        </div>
-    </form>
-</div>
+<x-admin.form-page :action="route('admin.partners.update', $partner)" method="PUT" :back="route('admin.partners.index')" submit="Simpan perubahan" files>
+    @include('admin.partners._form')
+</x-admin.form-page>
 @endsection
