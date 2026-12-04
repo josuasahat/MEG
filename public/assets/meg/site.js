@@ -14,6 +14,8 @@
     $$('img').forEach(function (img) {
         var mark = function () {
             img.classList.add('is-broken');
+            var label = img.parentNode && img.parentNode.querySelector('.bead__text');
+            if (label) label.hidden = false;   // partner card without its logo shows the name
         };
         if (img.complete && img.naturalWidth === 0 && img.getAttribute('src')) mark();
         else img.addEventListener('error', mark);
@@ -308,207 +310,155 @@
         });
     });
 
-    /* ---------- partners: two woven rows that drift, follow scroll, and can be dragged ---------- */
-    var allies = $('.allies');
-    if (allies) (function () {
+    /* ---------- partners: logo cards strung on a thread ----------
+       The strand drifts, follows the page's scroll speed and can be dragged.
+       Cards hang from the thread and swing when it speeds up or stops; the
+       cards near the cursor grow toward it. */
+    var strand = $('[data-strand]');
+    if (strand) (function () {
         var clamp = function (v, a, b) { return Math.max(a, Math.min(b, v)); };
-        var rows = $$('.allies__row', allies).map(function (row) {
-            return {
-                el: row, track: $('.allies__track', row), list: $('.allies__list', row),
-                dir: row.hasAttribute('data-reverse') ? 1 : -1,
-                x: 0, speed: 0, fling: 0, half: 1, held: false, drag: null, suppressClick: false
-            };
+        var track = $('.strand__track', strand);
+        var list = $('.strand__list', strand);
+        var beads = $$('.bead', strand).map(function (el, i) {
+            return { el: el, card: $('.bead__card', el), c: 0, ang: 0, av: 0, lift: 0, k: 0.05 + (i % 5) * 0.012 };
         });
-        var BASE = reduce ? 0 : 0.7;               // px per 60fps frame
-        var card = $('.allies__card', allies);
-        var cardLogo = $('.allies__card-logo', card);
-        var cardName = $('.allies__card-name', card);
-        var cardLink = $('.allies__card-link', card);
-        var cardFor = null, pinned = false;
-        var cx = 0, cy = 0, tx = 0, ty = 0, tilt = 0, cardLive = false;
-        var scrollV = 0, lastY = window.scrollY, last = 0, raf = 0, visible = false;
+        var BASE = reduce ? 0 : 0.55;              // px per 60fps frame, leftwards
+        var x = 0, half = 1, speed = BASE, fling = 0, held = false, drag = null, suppressClick = false;
+        var mx = null, scrollV = 0, lastY = window.scrollY, last = 0, raf = 0, visible = false, prevX = 0, vs = -BASE;
+        var hot = null, pinned = false;
 
         function measure() {
-            rows.forEach(function (r) { r.half = r.list.offsetWidth || 1; r.x = ((r.x % r.half) - r.half) % r.half; });
+            half = list.offsetWidth || 1;
+            beads.forEach(function (b) { b.c = b.el.parentNode.offsetLeft + b.el.offsetLeft + b.el.offsetWidth / 2; });
         }
-        function wrap(r) {
-            while (r.x <= -r.half) r.x += r.half;
-            while (r.x > 0) r.x -= r.half;
+        function wrap() { while (x <= -half) x += half; while (x > 0) x -= half; }
+        function setHot(b, pin) {
+            if (hot && hot !== b) hot.el.classList.remove('is-hot');
+            hot = b; pinned = !!(b && pin);
+            if (b) b.el.classList.add('is-hot');
         }
-        function rowOf(el) { for (var i = 0; i < rows.length; i++) if (rows[i].el.contains(el)) return rows[i]; return null; }
+        function beadOf(el) { var li = el && el.closest && el.closest('.bead'); if (!li) return null; for (var i = 0; i < beads.length; i++) if (beads[i].el === li) return beads[i]; return null; }
 
-        /* the logo tag */
-        function initials(name) {
-            return name.split(/\s+/).filter(Boolean).slice(0, 2).map(function (w) { return w.charAt(0).toUpperCase(); }).join('');
-        }
-        function fillCard(ally) {
-            if (cardFor === ally) return;
-            cardFor = ally;
-            var name = ally.getAttribute('data-name'), logo = ally.getAttribute('data-logo'), url = ally.getAttribute('data-url');
-            cardName.textContent = name;
-            cardLogo.innerHTML = '';
-            var mono = doc.createElement('span'); mono.className = 'mono'; mono.textContent = initials(name);
-            if (logo) {
-                var img = doc.createElement('img'); img.alt = ''; img.src = logo;
-                img.onerror = function () { if (img.parentNode) img.replaceWith(mono); };
-                cardLogo.appendChild(img);
-            } else {
-                cardLogo.appendChild(mono);
-            }
-            if (url) { cardLink.href = url; cardLink.hidden = false; } else { cardLink.hidden = true; }
-            $$('.ally.is-active', allies).forEach(function (a) { if (a !== ally) a.classList.remove('is-active'); });
-        }
-        function showCard(ally, x, y, pin) {
-            fillCard(ally);
-            tx = x; ty = y;
-            if (!cardLive) { cx = x; cy = y; tilt = 0; }
-            cardLive = true; pinned = !!pin;
-            card.classList.add('is-on');
-            card.classList.toggle('is-pinned', pinned);
-            if (pin) ally.classList.add('is-active');
-            kick();
-        }
-        function hideCard() {
-            cardLive = false; pinned = false; cardFor = null;
-            card.classList.remove('is-on', 'is-pinned');
-            $$('.ally.is-active', allies).forEach(function (a) { a.classList.remove('is-active'); });
-            rows.forEach(function (r) { if (!r.drag) r.held = false; });
-        }
-        function anchorFor(ally) {
-            var b = ally.getBoundingClientRect();
-            // keep the tag inside the viewport
-            return { x: clamp(b.left + b.width / 2, 130, window.innerWidth - 130), y: Math.min(b.bottom + 8, window.innerHeight - 190) };
-        }
-
-        /* animation loop: runs only while the section is on screen and something moves */
         function frame(t) {
             raf = 0;
             var dt = last ? Math.min(3, (t - last) / 16.67) : 1; last = t;
             var y = window.scrollY, dy = y - lastY; lastY = y;
             scrollV += (dy - scrollV) * 0.15;
-            if (Math.abs(scrollV) < 0.01) scrollV = 0;
-            var busy = false;
+            if (Math.abs(scrollV) < 0.02) scrollV = 0;
 
-            rows.forEach(function (r) {
-                if (!r.drag) {
-                    // rows drift on their own, and the page's scroll speed pushes them along (or back)
-                    var target = r.held ? 0 : BASE + (reduce ? 0 : scrollV * 0.35);
-                    r.speed += (target - r.speed) * 0.08;
-                    r.x += (r.dir * r.speed + r.fling) * dt;
-                    r.fling *= Math.pow(0.93, dt);
-                    if (Math.abs(r.fling) < 0.02) r.fling = 0;
-                }
-                wrap(r);
-                var pull = r.drag ? r.drag.v : r.fling + r.dir * (r.speed - BASE);
-                var skew = reduce ? 0 : clamp(-pull * 0.45, -9, 9);
-                r.track.style.transform = 'translate3d(' + r.x.toFixed(2) + 'px,0,0) skewX(' + skew.toFixed(2) + 'deg)';
-                if (r.speed > 0.01 || r.fling || r.drag || Math.abs(r.speed - (r.held ? 0 : BASE)) > 0.01) busy = true;
-            });
-
-            if (cardLive) {
-                if (pinned && cardFor) { var a = anchorFor(cardFor); tx = a.x; ty = a.y; }
-                var px = cx;
-                cx += (tx - cx) * (reduce ? 1 : 0.2);
-                cy += (ty - cy) * (reduce ? 1 : 0.2);
-                tilt += (clamp(-(cx - px) * 1.6, -16, 16) - tilt) * 0.15;
-                card.style.transform = 'translate3d(' + (cx - 118).toFixed(1) + 'px,' + (cy + 30).toFixed(1) + 'px,0) rotate(' + (reduce ? 0 : tilt).toFixed(2) + 'deg)';
-                if (Math.abs(tx - cx) > 0.3 || Math.abs(ty - cy) > 0.3 || Math.abs(tilt) > 0.05) busy = true;
+            if (!drag) {
+                var target = held ? 0 : BASE + (reduce ? 0 : scrollV * 0.4);
+                speed += (target - speed) * 0.07;
+                x += (-speed + fling) * dt;
+                fling *= Math.pow(0.93, dt);
+                if (Math.abs(fling) < 0.02) fling = 0;
             }
-            if (visible && (busy || scrollV)) raf = requestAnimationFrame(frame); else last = 0;
+            wrap();
+            var v = (x - prevX) / dt; prevX = x;
+            if (Math.abs(v) > half / 2) v = 0;     // ignore the jump when the strand wraps around
+            track.style.transform = 'translate3d(' + x.toFixed(2) + 'px,0,0)';
+
+            var w = strand.clientWidth, busy = false;
+            // swing reacts to changes in speed (v against its slow average), so any steady motion hangs still
+            vs += (v - vs) * 0.05 * dt;
+            var swingTarget = reduce ? 0 : clamp((v - vs) * -1.6, -9, 9);
+            for (var i = 0; i < beads.length; i++) {
+                var b = beads[i];
+                var cx = b.c + x;
+                if (cx < -200 || cx > w + 200) { if (b.ang || b.lift) { b.ang = 0; b.av = 0; b.lift = 0; b.card.style.transform = ''; } continue; }
+                b.av += (swingTarget - b.ang) * b.k;
+                b.av *= 0.86;
+                b.ang += b.av * dt;
+                var near = mx === null ? 0 : Math.max(0, 1 - Math.abs(cx - mx) / 260);
+                near = near * near * (3 - 2 * near);   // smoothstep
+                var liftTarget = (b === hot ? 1.25 : near) * (reduce ? 0 : 1);
+                b.lift += (liftTarget - b.lift) * 0.18;
+                if (Math.abs(b.av) > 0.01 || Math.abs(b.ang - swingTarget) > 0.05 || Math.abs(b.lift - liftTarget) > 0.005) busy = true;
+                b.card.style.transform = 'rotate(' + b.ang.toFixed(2) + 'deg) scale(' + (1 + b.lift * 0.07).toFixed(4) + ')';
+            }
+            if (speed > 0.01 || fling || drag || scrollV || Math.abs(speed - (held ? 0 : BASE)) > 0.01 || Math.abs(v - vs) > 0.02) busy = true;
+            if (visible && busy) raf = requestAnimationFrame(frame); else last = 0;
         }
         function kick() { if (!raf && visible) raf = requestAnimationFrame(frame); }
 
-        /* hover (mouse): pause the row under the pointer and hang the logo tag from the cursor */
-        rows.forEach(function (r) {
-            r.el.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse') { r.held = true; kick(); } });
-            r.el.addEventListener('pointerleave', function (e) {
-                if (e.pointerType !== 'mouse' || r.drag) return;
-                r.held = false; if (!pinned) hideCard(); kick();
-            });
-            r.el.addEventListener('pointermove', function (e) {
-                if (e.pointerType !== 'mouse' || r.drag || pinned) return;
-                var ally = e.target.closest('.ally');
-                if (ally) showCard(ally, e.clientX, e.clientY, false);
-                else if (cardLive) { card.classList.remove('is-on'); cardLive = false; cardFor = null; }
-            });
+        /* mouse: hold the strand, light the thread and raise the cards near the cursor */
+        strand.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse') { held = true; kick(); } });
+        strand.addEventListener('pointerleave', function (e) {
+            if (e.pointerType !== 'mouse' || drag) return;
+            held = false; mx = null; strand.style.setProperty('--mx', '-999px');
+            if (!pinned) setHot(null);
+            kick();
+        });
+        strand.addEventListener('pointermove', function (e) {
+            if (e.pointerType !== 'mouse') return;
+            var r = strand.getBoundingClientRect();
+            mx = e.clientX - r.left;
+            strand.style.setProperty('--mx', mx.toFixed(0) + 'px');
+            if (!drag && !pinned) setHot(beadOf(e.target.closest('.bead__card')));
+            kick();
+        });
 
-            /* drag to scrub, with a little inertia when let go */
-            r.el.addEventListener('pointerdown', function (e) {
-                if (e.button !== 0) return;
-                r.drag = { id: e.pointerId, sx: e.clientX, lx: e.clientX, lt: performance.now(), v: 0, moved: false };
-                r.fling = 0; r.speed = 0;
-            });
-            r.el.addEventListener('pointermove', function (e) {
-                var d = r.drag;
-                if (!d || d.id !== e.pointerId) return;
-                var now = performance.now(), dx = e.clientX - d.lx;
-                if (!d.moved && Math.abs(e.clientX - d.sx) > 6) {
-                    d.moved = true; r.el.classList.add('is-dragging');
-                    try { r.el.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
-                    if (!pinned) { card.classList.remove('is-on'); cardLive = false; cardFor = null; }
-                }
-                if (d.moved) {
-                    r.x += dx;
-                    d.v = d.v * 0.6 + (dx / Math.max(1, now - d.lt)) * 16.67 * 0.4;
-                    kick();
-                }
-                d.lx = e.clientX; d.lt = now;
-            });
-            var end = function (e) {
-                var d = r.drag;
-                if (!d || d.id !== e.pointerId) return;
-                r.drag = null; r.el.classList.remove('is-dragging');
-                if (e.pointerType === 'mouse') r.held = r.el.matches(':hover');
-                if (d.moved) {
-                    r.fling = clamp(d.v, -60, 60);
-                    r.suppressClick = true;
-                } else if (e.type === 'pointerup' && e.pointerType !== 'mouse') {
-                    // tap on touch / pen: pin the tag under the name
-                    var ally = e.target.closest('.ally');
-                    if (ally && cardFor !== ally) {
-                        r.held = true;
-                        var a = anchorFor(ally); showCard(ally, a.x, a.y, true);
-                        if (ally.tagName === 'A') r.suppressClick = true;   // first tap shows the tag, its link opens the site
-                    } else if (!ally) hideCard();
-                }
+        /* drag to scrub, with inertia on release */
+        strand.addEventListener('pointerdown', function (e) {
+            if (e.button !== 0) return;
+            drag = { id: e.pointerId, sx: e.clientX, lx: e.clientX, lt: performance.now(), v: 0, moved: false };
+            fling = 0; speed = 0;
+        });
+        strand.addEventListener('pointermove', function (e) {
+            if (!drag || drag.id !== e.pointerId) return;
+            var now = performance.now(), dx = e.clientX - drag.lx;
+            if (!drag.moved && Math.abs(e.clientX - drag.sx) > 6) {
+                drag.moved = true; strand.classList.add('is-dragging');
+                try { strand.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+            }
+            if (drag.moved) {
+                x += dx;
+                drag.v = drag.v * 0.6 + (dx / Math.max(1, now - drag.lt)) * 16.67 * 0.4;
                 kick();
-            };
-            r.el.addEventListener('pointerup', end);
-            r.el.addEventListener('pointercancel', end);
-            r.el.addEventListener('click', function (e) {
-                if (r.suppressClick) { e.preventDefault(); r.suppressClick = false; }
-            }, true);
-            r.el.addEventListener('dragstart', function (e) { e.preventDefault(); });
+            }
+            drag.lx = e.clientX; drag.lt = now;
         });
+        function endDrag(e) {
+            if (!drag || drag.id !== e.pointerId) return;
+            var d = drag; drag = null; strand.classList.remove('is-dragging');
+            if (e.pointerType === 'mouse') held = strand.matches(':hover');
+            if (d.moved) { fling = clamp(d.v, -60, 60); suppressClick = true; }
+            else if (e.type === 'pointerup' && e.pointerType !== 'mouse') {
+                // tap on touch: show the partner's name; a second tap on a linked card opens it
+                var b = beadOf(e.target);
+                if (b && b !== hot) {
+                    setHot(b, true); held = true;
+                    if (b.card.tagName === 'A') suppressClick = true;
+                } else if (!b) { setHot(null); held = false; }
+            }
+            kick();
+        }
+        strand.addEventListener('pointerup', endDrag);
+        strand.addEventListener('pointercancel', endDrag);
+        strand.addEventListener('click', function (e) { if (suppressClick) { e.preventDefault(); suppressClick = false; } }, true);
+        strand.addEventListener('dragstart', function (e) { e.preventDefault(); });
+        doc.addEventListener('pointerdown', function (e) { if (pinned && !strand.contains(e.target)) { setHot(null); held = false; kick(); } });
 
-        /* keyboard: bring the focused name to the middle and show its tag */
-        allies.addEventListener('focusin', function (e) {
-            var ally = e.target.closest('.ally');
-            var r = ally && rowOf(ally);
-            if (!r) return;
-            try { if (!e.target.matches(':focus-visible')) return; } catch (err) { /* old browsers: carry on */ }
-            r.held = true;
-            r.x = -(ally.offsetLeft + ally.offsetWidth / 2 - r.el.clientWidth / 2);
-            wrap(r); r.speed = 0; r.fling = 0;
-            requestAnimationFrame(function () { var a = anchorFor(ally); showCard(ally, a.x, a.y, true); frame(performance.now()); });
+        /* keyboard: bring the focused card to the middle */
+        strand.addEventListener('focusin', function (e) {
+            var b = beadOf(e.target);
+            if (!b) return;
+            held = true; speed = 0; fling = 0;
+            x = -(b.c - strand.clientWidth / 2); wrap(); prevX = x; vs = 0;
+            setHot(b, true); kick();
         });
-        allies.addEventListener('focusout', function (e) {
-            if (!allies.contains(e.relatedTarget)) hideCard();
+        strand.addEventListener('focusout', function (e) {
+            if (!strand.contains(e.relatedTarget)) { setHot(null); held = false; kick(); }
         });
-        doc.addEventListener('pointerdown', function (e) { if (pinned && !allies.contains(e.target)) hideCard(); });
-        doc.addEventListener('keydown', function (e) { if (e.key === 'Escape' && cardLive) hideCard(); });
 
         window.addEventListener('scroll', kick, { passive: true });
         window.addEventListener('resize', function () { measure(); kick(); });
         if (doc.fonts && doc.fonts.ready) doc.fonts.ready.then(function () { measure(); kick(); });
+        $$('img', strand).forEach(function (img) { img.addEventListener('load', measure); });
         measure();
-        rows[1] && (rows[1].x = -rows[1].half * 0.37);
 
         if ('IntersectionObserver' in window) {
-            new IntersectionObserver(function (en) {
-                visible = en[0].isIntersecting;
-                if (visible) kick(); else if (!pinned) hideCard();
-            }, { rootMargin: '80px 0px' }).observe(allies);
+            new IntersectionObserver(function (en) { visible = en[0].isIntersecting; if (visible) kick(); }, { rootMargin: '60px 0px' }).observe(strand);
         } else { visible = true; kick(); }
     })();
 
