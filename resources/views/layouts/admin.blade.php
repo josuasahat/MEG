@@ -3,107 +3,126 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>@yield('title', 'Dashboard') - PT Main Epic Global</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
-    <style>
-        body { background: #f1f5f9; font-family: 'Segoe UI', sans-serif; }
-        .sidebar {
-            width: 260px;
-            min-height: 100vh;
-            background: #0a111f;
-            position: fixed;
-            top: 0; left: 0; bottom: 0;
-        }
-        .sidebar .brand { color: #fff; padding: 1.5rem; border-bottom: 1px solid rgba(255,255,255,.06); }
-        .sidebar .nav-link { color: #94a3b8; padding: .7rem 1.5rem; border-radius: 0; display: flex; align-items: center; gap: .6rem; }
-        .sidebar .nav-link:hover { color: #fff; background: rgba(255,255,255,.05); }
-        .sidebar .nav-link.active { color: #d89319; background: rgba(216,147,25,.1); border-right: 3px solid #d89319; }
-        .main-content { margin-left: 260px; padding: 2rem; }
-        .topbar { background: #fff; border-radius: .75rem; }
-        .badge-gold { background: #d89319; }
-        .text-gold { color: #d89319; }
-        .btn-brand { background: #d89319; color: #0a111f; font-weight: 600; border: none; }
-        .btn-brand:hover { background: #c07f10; color: #0a111f; }
-        @media (max-width: 768px) {
-            .sidebar { width: 100%; min-height: auto; position: relative; }
-            .main-content { margin-left: 0; }
-        }
-    </style>
+    <meta name="robots" content="noindex">
+    <title>@yield('title', 'Dashboard') | Admin PT Main Epic Global</title>
+    <link rel="icon" href="{{ asset('storage/logo.png') }}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@50..150,600..900&family=Plus+Jakarta+Sans:wght@400..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ asset('assets/meg/admin.css') }}?v={{ @filemtime(public_path('assets/meg/admin.css')) }}">
+    <script src="{{ asset('assets/vendor/lucide.min.js') }}" defer></script>
+    <script src="{{ asset('assets/meg/admin.js') }}?v={{ @filemtime(public_path('assets/meg/admin.js')) }}" defer></script>
 </head>
 <body>
-    <div class="sidebar d-none d-md-block">
-        <div class="brand d-flex align-items-center gap-2">
-            <img src="{{ asset('storage/logo.png') }}" alt="PT Main Epic Global" style="width:176px;height:126px;object-fit:contain;border-radius:17px;padding:2px;">
-            <span class="fw-bold text-white"><span class="text-gold"></span></span>
-        </div>
-        <nav class="nav flex-column py-3">
-            <a href="{{ route('admin.dashboard') }}" class="nav-link {{ request()->routeIs('admin.dashboard') ? 'active' : '' }}">
-                <i class="bi bi-speedometer2"></i> Dashboard
+@php
+    $userName = auth()->user()->name ?? 'Admin';
+    $userInitials = collect(preg_split('/\s+/', trim($userName)))->filter()->take(2)->map(fn ($w) => mb_strtoupper(mb_substr($w, 0, 1)))->implode('');
+    $menu = [
+        'Ikhtisar' => [
+            ['route' => 'admin.dashboard', 'match' => 'admin.dashboard', 'icon' => 'layout-dashboard', 'label' => 'Dashboard'],
+            ['route' => 'admin.messages.index', 'match' => 'admin.messages.*', 'icon' => 'inbox', 'label' => 'Pesan masuk', 'count' => $unreadCount ?? 0],
+        ],
+        'Konten website' => [
+            ['route' => 'admin.services.index', 'match' => 'admin.services.*', 'icon' => 'layers', 'label' => 'Layanan'],
+            ['route' => 'admin.portfolios.index', 'match' => 'admin.portfolios.*', 'icon' => 'briefcase', 'label' => 'Portofolio'],
+            ['route' => 'admin.team.index', 'match' => 'admin.team.*', 'icon' => 'users', 'label' => 'Tim'],
+            ['route' => 'admin.partners.index', 'match' => 'admin.partners.*', 'icon' => 'handshake', 'label' => 'Partner & klien'],
+            ['route' => 'admin.certifications.index', 'match' => 'admin.certifications.*', 'icon' => 'award', 'label' => 'Sertifikat & penghargaan'],
+            ['route' => 'admin.company-values.index', 'match' => 'admin.company-values.*', 'icon' => 'gem', 'label' => 'Nilai perusahaan'],
+            ['route' => 'admin.advantages.index', 'match' => 'admin.advantages.*', 'icon' => 'badge-check', 'label' => 'Keunggulan'],
+        ],
+        'Situs' => [
+            ['route' => 'admin.settings.edit', 'match' => 'admin.settings.*', 'icon' => 'sliders-horizontal', 'label' => 'Pengaturan konten'],
+        ],
+    ];
+@endphp
+
+<div class="shell">
+    <aside class="side" id="sidebar" aria-label="Menu admin">
+        <a href="{{ route('admin.dashboard') }}" class="side__brand">
+            <img class="side__logo" src="{{ asset('storage/logo.png') }}" alt="" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'side__mark',textContent:'MEG'}))">
+            <span class="side__name">Main Epic Global<small>Studio konten</small></span>
+        </a>
+        <nav>
+            @foreach ($menu as $group => $items)
+                <div class="side__group">{{ $group }}</div>
+                @foreach ($items as $item)
+                    <a href="{{ route($item['route']) }}" class="side__link" @if (request()->routeIs($item['match'])) aria-current="page" @endif>
+                        <i data-lucide="{{ $item['icon'] }}" aria-hidden="true"></i>
+                        <span>{{ $item['label'] }}</span>
+                        @if (!empty($item['count']))
+                            <span class="side__count" aria-label="{{ $item['count'] }} belum dibaca">{{ $item['count'] }}</span>
+                        @endif
+                    </a>
+                @endforeach
+            @endforeach
+            <a href="{{ route('home') }}" target="_blank" rel="noopener" class="side__link">
+                <i data-lucide="external-link" aria-hidden="true"></i><span>Lihat website</span>
             </a>
-            <a href="{{ route('admin.services.index') }}" class="nav-link {{ request()->routeIs('admin.services.*') ? 'active' : '' }}">
-                <i class="bi bi-gear"></i> Layanan
-            </a>
-            <a href="{{ route('admin.portfolios.index') }}" class="nav-link {{ request()->routeIs('admin.portfolios.*') ? 'active' : '' }}">
-                <i class="bi bi-briefcase"></i> Portofolio
-            </a>
-            <a href="{{ route('admin.team.index') }}" class="nav-link {{ request()->routeIs('admin.team.*') ? 'active' : '' }}">
-                <i class="bi bi-people"></i> Tim
-            </a>
-            <a href="{{ route('admin.partners.index') }}" class="nav-link {{ request()->routeIs('admin.partners.*') ? 'active' : '' }}">
-                <i class="bi bi-diagram-3"></i> Partner/Klien
-            </a>
-            <a href="{{ route('admin.certifications.index') }}" class="nav-link {{ request()->routeIs('admin.certifications.*') ? 'active' : '' }}">
-                <i class="bi bi-patch-check"></i> Sertifikat & Penghargaan
-            </a>
-            <a href="{{ route('admin.company-values.index') }}" class="nav-link {{ request()->routeIs('admin.company-values.*') ? 'active' : '' }}">
-                <i class="bi bi-heart"></i> Nilai Perusahaan
-            </a>
-            <a href="{{ route('admin.advantages.index') }}" class="nav-link {{ request()->routeIs('admin.advantages.*') ? 'active' : '' }}">
-                <i class="bi bi-stars"></i> Keunggulan Perusahaan
-            </a>
-            <a href="{{ route('admin.messages.index') }}" class="nav-link {{ request()->routeIs('admin.messages.*') ? 'active' : '' }}">
-                <i class="bi bi-envelope"></i> Pesan Masuk
-            </a>
-            <a href="{{ route('admin.settings.edit') }}" class="nav-link {{ request()->routeIs('admin.settings.*') ? 'active' : '' }}">
-                <i class="bi bi-sliders"></i> Pengaturan Konten
-            </a>
-            <hr class="text-secondary mx-3">
-            <a href="{{ route('home') }}" target="_blank" class="nav-link">
-                <i class="bi bi-box-arrow-up-right"></i> Lihat Website
-            </a>
+        </nav>
+        <div class="side__foot">
+            <span class="avatar" aria-hidden="true">{{ $userInitials }}</span>
+            <span class="side__user"><strong>{{ $userName }}</strong><span>Administrator</span></span>
             <form method="POST" action="{{ route('logout') }}">
                 @csrf
-                <button type="submit" class="nav-link border-0 bg-transparent w-100 text-start">
-                    <i class="bi bi-box-arrow-left"></i> Keluar
-                </button>
+                <button type="submit" class="side__logout" aria-label="Keluar" title="Keluar"><i data-lucide="log-out" aria-hidden="true"></i></button>
             </form>
-        </nav>
-    </div>
-
-    <div class="main-content">
-        <div class="topbar d-flex justify-content-between align-items-center p-3 mb-4 shadow-sm">
-            <h5 class="mb-0">@yield('title', 'Dashboard')</h5>
-            <div class="d-flex align-items-center gap-2">
-                <i class="bi bi-person-circle fs-4 text-secondary"></i>
-                <span class="text-muted small">{{ auth()->user()->name ?? 'Admin' }}</span>
-            </div>
         </div>
+    </aside>
+    <div class="scrim" aria-hidden="true"></div>
 
-        @if (session('success'))
-            <div class="alert alert-success">{{ session('success') }}</div>
-        @endif
-        @if ($errors->any())
-            <div class="alert alert-danger">
-                <ul class="mb-0">
-                    @foreach ($errors->all() as $error)
-                        <li>{{ $error }}</li>
-                    @endforeach
-                </ul>
+    <div class="main">
+        <header class="top">
+            <button type="button" class="top__menu" aria-label="Buka menu" aria-controls="sidebar" aria-expanded="false"><i data-lucide="menu" aria-hidden="true"></i></button>
+            <div class="top__title">
+                @hasSection('crumb')
+                    <p class="top__crumb">@yield('crumb')</p>
+                @endif
+                <h1>@yield('title', 'Dashboard')</h1>
             </div>
-        @endif
+            <div class="top__actions">@yield('actions')</div>
+        </header>
 
-        @yield('content')
+        <main class="content" id="main">
+            @if ($errors->any())
+                <div class="note note--error" role="alert">
+                    <i data-lucide="alert-triangle" aria-hidden="true"></i>
+                    <div>
+                        <strong>Data belum tersimpan. Perbaiki isian berikut:</strong>
+                        <ul>
+                            @foreach ($errors->all() as $error)
+                                <li>{{ $error }}</li>
+                            @endforeach
+                        </ul>
+                    </div>
+                </div>
+            @endif
+
+            @yield('content')
+        </main>
     </div>
+</div>
+
+<div class="toasts" aria-live="polite">
+    @if (session('success'))
+        <div class="toast" role="status">
+            <i data-lucide="check-circle-2" aria-hidden="true"></i>
+            <span>{{ session('success') }}</span>
+            <button type="button" aria-label="Tutup notifikasi"><i data-lucide="x" aria-hidden="true"></i></button>
+        </div>
+    @endif
+</div>
+
+<dialog class="confirm" id="confirm" aria-labelledby="confirm-title">
+    <div class="confirm__body">
+        <div class="confirm__icon"><i data-lucide="trash-2" aria-hidden="true"></i></div>
+        <h2 id="confirm-title">Hapus data ini?</h2>
+        <p data-confirm-text></p>
+    </div>
+    <div class="confirm__foot">
+        <button type="button" class="btn" data-cancel>Batal</button>
+        <button type="button" class="btn btn--danger" data-accept style="background:var(--red);border-color:var(--red);color:#fff">Ya, hapus</button>
+    </div>
+</dialog>
 </body>
 </html>

@@ -1,17 +1,10 @@
 @extends('layouts.admin')
 
-@section('title', 'Tambah Partner/Klien')
+@section('title', 'Tambah partner')
+@section('crumb')<a href="{{ route('admin.partners.index') }}">Partner & klien</a>@endsection
 
 @section('content')
-<div class="bg-white rounded-3 p-4 shadow-sm" style="max-width:1900px;">
-    <form method="POST" action="{{ route('admin.partners.store') }}" enctype="multipart/form-data">
-        @csrf
-        @include('admin.partners._form')
-
-        <div class="d-flex gap-2 mt-4">
-            <button type="submit" class="btn btn-brand">Simpan</button>
-            <a href="{{ route('admin.partners.index') }}" class="btn btn-outline-secondary">Batal</a>
-        </div>
-    </form>
-</div>
+<x-admin.form-page :action="route('admin.partners.store')" :back="route('admin.partners.index')" submit="Tambah partner" files>
+    @include('admin.partners._form')
+</x-admin.form-page>
 @endsection

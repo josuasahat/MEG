@@ -1,51 +1,31 @@
-<div class="mb-3">
-    <label class="form-label">Nama Sertifikat/Penghargaan</label>
-    <input type="text" name="name" class="form-control" value="{{ old('name', $certification->name ?? '') }}" placeholder="contoh: ISO 27001, Google Cloud Partner, Juara 1 Startup Award" required>
+<div class="field">
+    <label for="f-name">Nama sertifikat atau penghargaan</label>
+    <input id="f-name" type="text" name="name" class="input" value="{{ old('name', $certification->name ?? '') }}" required maxlength="255" placeholder="contoh: ISO 27001, Google Cloud Partner">
 </div>
 
-<div class="mb-3">
-    <label class="form-label">Jenis</label>
-    <select name="type" class="form-select">
-        <option value="certification" {{ old('type', $certification->type ?? '') == 'certification' ? 'selected' : '' }}>Sertifikat</option>
-        <option value="award" {{ old('type', $certification->type ?? '') == 'award' ? 'selected' : '' }}>Penghargaan</option>
-    </select>
-</div>
-
-<div class="row">
-    <div class="col-md-6 mb-3">
-        <label class="form-label">Penerbit/Penyelenggara (opsional)</label>
-        <input type="text" name="issuer" class="form-control" value="{{ old('issuer', $certification->issuer ?? '') }}" placeholder="contoh: BSI Group">
-    </div>
-    <div class="col-md-6 mb-3">
-        <label class="form-label">Tahun (opsional)</label>
-        <input type="text" name="year" class="form-control" value="{{ old('year', $certification->year ?? '') }}" placeholder="2023">
+@php $type = old('type', $certification->type ?? 'certification'); @endphp
+<div class="field">
+    <span class="label">Jenis</span>
+    <div class="segment" role="radiogroup" aria-label="Jenis">
+        <label><input type="radio" name="type" value="certification" @checked($type === 'certification')><span><i data-lucide="shield-check" aria-hidden="true"></i> Sertifikat</span></label>
+        <label><input type="radio" name="type" value="award" @checked($type === 'award')><span><i data-lucide="trophy" aria-hidden="true"></i> Penghargaan</span></label>
     </div>
 </div>
 
-<div class="mb-3">
-    <label class="form-label">Upload Logo/Badge (opsional, maks 2MB)</label>
-    <input type="file" name="image_file" class="form-control" accept="image/*">
-    @isset($certification)
-        @if ($certification->image_url)
-            <img src="{{ $certification->image_url }}" class="mt-2 rounded border p-2" style="max-height:80px;background:#fff;">
-        @endif
-    @endisset
+<div class="cols-2">
+    <div class="field">
+        <label for="f-issuer">Penerbit atau penyelenggara <span class="opt">(opsional)</span></label>
+        <input id="f-issuer" type="text" name="issuer" class="input" value="{{ old('issuer', $certification->issuer ?? '') }}" placeholder="contoh: BSI Group">
+    </div>
+    <div class="field">
+        <label for="f-year">Tahun <span class="opt">(opsional)</span></label>
+        <input id="f-year" type="text" name="year" class="input" value="{{ old('year', $certification->year ?? '') }}" placeholder="{{ date('Y') }}" inputmode="numeric" maxlength="10" style="max-width:160px">
+    </div>
 </div>
 
-<div class="mb-3">
-    <label class="form-label">Atau URL Logo/Badge (jika tidak upload file)</label>
-    <input type="text" name="image" class="form-control" value="{{ old('image', $certification->image ?? '') }}" placeholder="https://...">
-</div>
+<x-admin.image file="image_file" url="image" :url-value="$certification->image ?? ''" :current="$certification->image_url ?? null" label="Logo atau foto sertifikat" variant="contain" />
 
-<div class="row">
-    <div class="col-md-6 mb-3">
-        <label class="form-label">Urutan Tampil</label>
-        <input type="number" name="order" class="form-control" value="{{ old('order', $certification->order ?? 0) }}" min="0">
-    </div>
-    <div class="col-md-6 mb-3 d-flex align-items-end">
-        <div class="form-check">
-            <input class="form-check-input" type="checkbox" name="is_active" id="is_active" value="1" {{ old('is_active', $certification->is_active ?? true) ? 'checked' : '' }}>
-            <label class="form-check-label" for="is_active">Tampilkan di website</label>
-        </div>
-    </div>
+<div class="cols-2">
+    <x-admin.order :value="$certification->order ?? 0" />
+    <x-admin.toggle :checked="$certification->is_active ?? true" />
 </div>

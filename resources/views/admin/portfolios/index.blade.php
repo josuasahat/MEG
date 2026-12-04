@@ -1,61 +1,46 @@
 @extends('layouts.admin')
 
-@section('title', 'Kelola Portofolio')
+@section('title', 'Portofolio')
+@section('crumb', 'Konten website')
+@section('actions')
+    <a href="{{ route('admin.portfolios.create') }}" class="btn btn--primary"><i data-lucide="plus" aria-hidden="true"></i> Tambah portofolio</a>
+@endsection
 
 @section('content')
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <h6 class="mb-0">Daftar Portofolio</h6>
-    <a href="{{ route('admin.portfolios.create') }}" class="btn btn-brand btn-sm">
-        <i class="bi bi-plus-lg"></i> Tambah Portofolio
-    </a>
-</div>
-
-<div class="bg-white rounded-3 p-4 shadow-sm">
-    <div class="table-responsive">
-        <table class="table table-hover align-middle">
-            <thead>
-                <tr class="text-secondary small">
-                    <th>Gambar</th>
-                    <th>Judul</th>
-                    <th>Kategori</th>
-                    <th>Status</th>
-                    <th class="text-end">Aksi</th>
-                </tr>
-            </thead>
-            <tbody>
-                @forelse ($portfolios as $portfolio)
-                    <tr>
-                        <td>
-                            @if ($portfolio->image_url)
-                                <img src="{{ $portfolio->image_url }}" style="width:60px;height:45px;object-fit:cover;" class="rounded">
-                            @else
-                                <span class="text-secondary small">-</span>
-                            @endif
-                        </td>
-                        <td>{{ $portfolio->title }}</td>
-                        <td>{{ $portfolio->category }}{{ $portfolio->client_name ? ' · '.$portfolio->client_name : '' }}</td>
-                        <td>
-                            @if ($portfolio->is_active)
-                                <span class="badge bg-success">Aktif</span>
-                            @else
-                                <span class="badge bg-secondary">Nonaktif</span>
-                            @endif
-                        </td>
-                        <td class="text-end">
-                            <a href="{{ route('admin.portfolios.edit', $portfolio) }}" class="btn btn-sm btn-outline-secondary">Edit</a>
-                            <form action="{{ route('admin.portfolios.destroy', $portfolio) }}" method="POST" class="d-inline" onsubmit="return confirm('Yakin hapus portofolio ini?');">
-                                @csrf
-                                @method('DELETE')
-                                <button type="submit" class="btn btn-sm btn-outline-danger">Hapus</button>
-                            </form>
-                        </td>
-                    </tr>
-                @empty
-                    <tr><td colspan="5" class="text-center text-secondary">Belum ada portofolio.</td></tr>
-                @endforelse
-            </tbody>
-        </table>
-    </div>
-    <div class="mt-3">{{ $portfolios->links() }}</div>
+<div class="panel">
+    @if ($portfolios->isEmpty())
+        <x-admin.empty icon="briefcase" title="Belum ada portofolio" text="Proyek yang ditambahkan tampil di galeri portofolio, lengkap dengan filter kategori." :href="route('admin.portfolios.create')" cta="Tambah proyek pertama" />
+    @else
+        <div class="table-wrap">
+            <table class="table">
+                <thead><tr><th class="num">#</th><th>Gambar</th><th>Proyek</th><th>Teknologi</th><th>Status</th><th class="actions"><span class="sr-only">Aksi</span></th></tr></thead>
+                <tbody>
+                    @foreach ($portfolios as $portfolio)
+                        <tr>
+                            <td class="num">{{ $portfolio->order }}</td>
+                            <td class="cell-media">
+                                @if ($portfolio->image_url)
+                                    <img src="{{ $portfolio->image_url }}" alt="" class="thumb">
+                                @else
+                                    <span class="thumb-empty"><i data-lucide="image" aria-hidden="true"></i></span>
+                                @endif
+                            </td>
+                            <td class="cell-main">
+                                <div class="row-title">{{ $portfolio->title }}</div>
+                                <div class="row-sub">{{ collect([$portfolio->category, $portfolio->client_name])->filter()->implode(', untuk ') ?: 'Tanpa kategori' }}</div>
+                            </td>
+                            <td data-label="Teknologi"><span class="row-sub">{{ implode(', ', array_slice($portfolio->tags ?? [], 0, 3)) ?: '-' }}</span></td>
+                            <td><x-admin.status :active="$portfolio->is_active" /></td>
+                            <td class="actions">
+                                <x-admin.edit-link :href="route('admin.portfolios.edit', $portfolio)" :what="$portfolio->title" />
+                                <x-admin.delete :action="route('admin.portfolios.destroy', $portfolio)" :what="'portofolio ' . $portfolio->title" />
+                            </td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </div>
+        {{ $portfolios->links() }}
+    @endif
 </div>
 @endsection

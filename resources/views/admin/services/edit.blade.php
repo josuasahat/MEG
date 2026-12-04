@@ -1,18 +1,10 @@
 @extends('layouts.admin')
 
-@section('title', 'Edit Layanan')
+@section('title', 'Edit layanan')
+@section('crumb')<a href="{{ route('admin.services.index') }}">Layanan</a>@endsection
 
 @section('content')
-<div class="bg-white rounded-3 p-4 shadow-sm" style="max-width:1900px;">
-    <form method="POST" action="{{ route('admin.services.update', $service) }}">
-        @csrf
-        @method('PUT')
-        @include('admin.services._form')
-
-        <div class="d-flex gap-2 mt-4">
-            <button type="submit" class="btn btn-brand">Simpan Perubahan</button>
-            <a href="{{ route('admin.services.index') }}" class="btn btn-outline-secondary">Batal</a>
-        </div>
-    </form>
-</div>
+<x-admin.form-page :action="route('admin.services.update', $service)" method="PUT" :back="route('admin.services.index')" submit="Simpan perubahan">
+    @include('admin.services._form')
+</x-admin.form-page>
 @endsection

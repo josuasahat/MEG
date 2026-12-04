@@ -1,42 +1,22 @@
-<div class="mb-3">
-    <label class="form-label">Nama</label>
-    <input type="text" name="name" class="form-control" value="{{ old('name', $member->name ?? '') }}" required>
-</div>
-
-<div class="mb-3">
-    <label class="form-label">Jabatan</label>
-    <input type="text" name="role" class="form-control" value="{{ old('role', $member->role ?? '') }}" placeholder="contoh: Chief Executive Officer" required>
-</div>
-
-<div class="mb-3">
-    <label class="form-label">Upload Foto (opsional, maks 2MB)</label>
-    <input type="file" name="photo_file" class="form-control" accept="image/*">
-    @isset($member)
-        @if ($member->photo_url)
-            <img src="{{ $member->photo_url }}" class="mt-2 rounded-circle" style="width:80px;height:80px;object-fit:cover;">
-        @endif
-    @endisset
-</div>
-
-<div class="mb-3">
-    <label class="form-label">Atau URL Foto (jika tidak upload file)</label>
-    <input type="text" name="photo" class="form-control" value="{{ old('photo', $member->photo ?? '') }}" placeholder="https://...">
-</div>
-
-<div class="mb-3">
-    <label class="form-label">Deskripsi Singkat</label>
-    <textarea name="description" rows="3" class="form-control">{{ old('description', $member->description ?? '') }}</textarea>
-</div>
-
-<div class="row">
-    <div class="col-md-6 mb-3">
-        <label class="form-label">Urutan Tampil</label>
-        <input type="number" name="order" class="form-control" value="{{ old('order', $member->order ?? 0) }}" min="0">
+<div class="cols-2">
+    <div class="field">
+        <label for="f-name">Nama</label>
+        <input id="f-name" type="text" name="name" class="input" value="{{ old('name', $member->name ?? '') }}" required maxlength="255" autocomplete="off">
     </div>
-    <div class="col-md-6 mb-3 d-flex align-items-end">
-        <div class="form-check">
-            <input class="form-check-input" type="checkbox" name="is_active" id="is_active" value="1" {{ old('is_active', $member->is_active ?? true) ? 'checked' : '' }}>
-            <label class="form-check-label" for="is_active">Tampilkan di website</label>
-        </div>
+    <div class="field">
+        <label for="f-role">Jabatan</label>
+        <input id="f-role" type="text" name="role" class="input" value="{{ old('role', $member->role ?? '') }}" required maxlength="255" placeholder="contoh: Chief Executive Officer">
     </div>
+</div>
+
+<x-admin.image file="photo_file" url="photo" :url-value="$member->photo ?? ''" :current="$member->photo_url ?? null" label="Foto" variant="round" hint="Foto potret, idealnya rasio 4:5. Maksimal 2 MB." />
+
+<div class="field">
+    <label for="f-description">Deskripsi singkat <span class="opt">(opsional)</span> <span class="count" id="c-description"></span></label>
+    <textarea id="f-description" name="description" rows="3" class="input" data-count="c-description" placeholder="Pengalaman dan keahlian utama dalam satu atau dua kalimat.">{{ old('description', $member->description ?? '') }}</textarea>
+</div>
+
+<div class="cols-2">
+    <x-admin.order :value="$member->order ?? 0" />
+    <x-admin.toggle :checked="$member->is_active ?? true" />
 </div>
