@@ -724,112 +724,104 @@ button { font: inherit; color: inherit; }
 .dialog__row { display: flex; flex-wrap: wrap; gap: 1rem 2rem; align-items: center; justify-content: space-between; margin-top: 1.5rem; }
 .dialog--cert { width: min(720px, calc(100vw - 2rem)); }
 
-/* ---------- partners: names woven as two moving threads ---------- */
+/* ---------- partners: logo cards strung on a gold thread ---------- */
 
-.allies { position: relative; overflow: hidden; background: var(--white); padding-block: clamp(4.5rem, 9vw, 7.5rem) clamp(5rem, 10vw, 8rem); }
-.allies__head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 1rem 3rem; margin-bottom: clamp(2.25rem, 4.5vw, 3.5rem); }
-.allies__head .h2 { margin: 0; max-width: 15ch; }
-.allies__hint { display: flex; align-items: center; gap: .6rem; margin: 0; color: var(--muted); font-size: .92rem; max-width: 34ch; }
-.allies__hint svg { flex: none; width: 20px; height: 20px; color: var(--gold); }
-.allies__hint--touch { display: none; }
+.partners {
+    position: relative; overflow: hidden;
+    padding-block: clamp(4.5rem, 9vw, 7rem) clamp(4rem, 8vw, 6rem);
+    background:
+        radial-gradient(55% 60% at 50% 0%, rgba(89, 176, 186, .12), transparent 70%),
+        linear-gradient(var(--white), #f7f9fc);
+}
+.partners__head { text-align: center; margin-bottom: clamp(1.5rem, 3vw, 2.25rem); }
+.partners__title {
+    margin: 0 0 .9rem; color: #b8770c;
+    font-family: var(--f-display); font-weight: 800; line-height: 1.05; letter-spacing: -.01em;
+    font-size: clamp(2rem, 4.2vw, 3.1rem); font-variation-settings: 'wdth' 108;
+}
+.partners__lead { margin: 0 auto; max-width: 52ch; color: var(--muted); font-size: clamp(1rem, 1.4vw, 1.08rem); }
+
+.strand {
+    --mx: -999px;
+    position: relative; overflow: hidden; cursor: grab; touch-action: pan-y;
+    user-select: none; -webkit-user-select: none;
+    --string: 1.15rem;
+    padding-block: calc(1rem + var(--string)) 3.6rem;
+    mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent);
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent);
+}
+.strand.is-dragging { cursor: grabbing; }
+
+/* the thread the cards hang from; it glows where the cursor is */
+.strand__thread {
+    position: absolute; left: 0; right: 0; top: 1rem; height: 2px; margin-top: -1px; pointer-events: none;
+    background:
+        radial-gradient(240px 10px at var(--mx) 50%, var(--gold-hi), transparent 70%),
+        repeating-linear-gradient(90deg, rgba(216, 147, 25, .7) 0 12px, transparent 12px 18px, rgba(32, 62, 122, .35) 18px 21px, transparent 21px 27px);
+}
+.strand__track { display: flex; width: max-content; will-change: transform; position: relative; }
+.strand__list { display: flex; flex: none; margin: 0; padding: 0; list-style: none; }
+
+.strand { --bead-w: clamp(148px, 15vw, 196px); --bead-h: clamp(76px, 7.6vw, 96px); }
+.bead { position: relative; flex: none; padding-inline: clamp(.45rem, 1vw, .7rem); }
+.bead__card {
+    position: relative; width: var(--bead-w); height: var(--bead-h);
+    display: grid; place-items: center; padding: .85rem 1.1rem;
+    background: var(--white); border: 1px solid var(--line); border-radius: 16px;
+    color: var(--navy); text-decoration: none;
+    box-shadow: 0 1px 0 rgba(14, 26, 54, .04);
+    transform-origin: 50% calc(var(--string) * -1);   /* pivot on the knot, up on the thread */
+    transition: border-color .3s, box-shadow .35s;
+    -webkit-user-drag: none;
+}
+/* the short string and the knot that tie each card to the thread */
+.bead__card::before {
+    content: ''; position: absolute; left: 50%; bottom: 100%; width: 2px; height: calc(var(--string) + 1px); margin-left: -1px;
+    background: linear-gradient(var(--gold), rgba(216, 147, 25, .45));
+}
+.bead__card::after {
+    content: ''; position: absolute; left: 50%; top: calc(var(--string) * -1 - 5px); width: 10px; height: 10px; margin-left: -5px;
+    background: var(--gold); border-radius: 2px; transform: rotate(45deg); transition: background .3s, transform .4s var(--ease);
+}
+.bead__card img { max-width: 100%; max-height: 100%; object-fit: contain; filter: grayscale(.55); opacity: .82; transition: filter .35s, opacity .35s; pointer-events: none; }
+.bead__card img.is-broken { display: none; }
+.bead__text { font-weight: 700; font-size: .95rem; line-height: 1.25; text-align: center; color: var(--navy); }
+.bead__stitch { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.bead__stitch rect {
+    fill: none; stroke: var(--gold); stroke-width: 2.5;
+    stroke-dasharray: 100; stroke-dashoffset: 100;
+    transition: stroke-dashoffset .7s var(--ease);
+}
+.bead__name {
+    position: absolute; left: 50%; top: calc(var(--bead-h) + .85rem); z-index: 2;
+    transform: translate(-50%, -6px); opacity: 0;
+    white-space: nowrap; font-size: .84rem; font-weight: 700; color: var(--ink);
+    padding: .3rem .7rem; border-radius: 999px; background: var(--white);
+    box-shadow: 0 6px 18px -8px rgba(14, 26, 54, .35);
+    transition: opacity .25s, transform .35s var(--ease);
+    pointer-events: none;
+}
+
+.bead.is-hot .bead__card { border-color: transparent; box-shadow: 0 22px 40px -22px rgba(32, 62, 122, .55); }
+.bead.is-hot .bead__card::after { background: var(--teal); transform: rotate(225deg); }
+.bead.is-hot .bead__card img { filter: none; opacity: 1; }
+.bead.is-hot .bead__stitch rect { stroke-dashoffset: 0; }
+.bead.is-hot .bead__name { opacity: 1; transform: translate(-50%, 0); }
+.bead__card:focus-visible { outline: 3px solid var(--gold); outline-offset: 4px; }
+
+.partners__hint { display: flex; align-items: center; gap: .5rem; width: fit-content; max-width: calc(100% - 2 * var(--gutter)); margin: .25rem auto 0; color: var(--muted); font-size: .88rem; line-height: 1.45; }
+.partners__hint svg { flex: none; width: 18px; height: 18px; color: var(--gold); }
+.partners__hint--touch { display: none; }
 @media (hover: none) {
-    .allies__hint--mouse { display: none; }
-    .allies__hint--touch { display: inline; }
+    .partners__hint--mouse { display: none; }
+    .partners__hint--touch { display: inline; }
 }
 
-.allies__row { position: relative; overflow: hidden; cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
-.allies__row.is-dragging { cursor: grabbing; }
-.allies__track { display: flex; width: max-content; will-change: transform; }
-.allies__list { display: flex; align-items: center; margin: 0; padding: 0; list-style: none; flex: none; }
-.ally-item { display: flex; align-items: center; gap: clamp(1.1rem, 2.6vw, 2.25rem); padding-right: clamp(1.1rem, 2.6vw, 2.25rem); }
-
-/* row A: ink names on white, bound by two gold stitch lines */
-.allies__row--a { padding-block: clamp(.9rem, 2vw, 1.4rem); }
-.allies__row--a::before, .allies__row--a::after {
-    content: ''; position: absolute; left: 0; right: 0; height: 3px; pointer-events: none;
-    background: repeating-linear-gradient(90deg, var(--gold) 0 14px, transparent 14px 22px, var(--navy) 22px 26px, transparent 26px 34px);
-    opacity: .55;
-}
-.allies__row--a::before { top: 0; }
-.allies__row--a::after { bottom: 0; }
-
-/* row B: a navy ribbon crossing slightly askew, names in outline */
-.allies__row--b {
-    background: var(--navy); color: var(--white);
-    margin: clamp(.4rem, 1vw, .75rem) -3rem 0; padding: clamp(.7rem, 1.6vw, 1.1rem) 3rem;
-    transform: rotate(-1.6deg);
-    box-shadow: inset 0 3px 0 var(--teal), inset 0 -3px 0 var(--teal-deep);
-}
-
-.ally { display: inline-flex; align-items: center; text-decoration: none; color: inherit; -webkit-user-drag: none; }
-.ally__name {
-    position: relative; white-space: nowrap;
-    font-family: var(--f-display); font-weight: 800; line-height: 1.08; letter-spacing: -.01em;
-    font-size: clamp(2.3rem, 6.2vw, 5.4rem);
-    font-variation-settings: 'wdth' 70;
-    color: var(--ink);
-    transition: font-variation-settings .6s var(--ease), color .3s, -webkit-text-stroke-color .3s;
-}
-.ally__name::after {
-    content: ''; position: absolute; left: 0; right: 0; bottom: .02em; height: .07em; min-height: 3px;
-    background: var(--gold); transform: scaleX(0); transform-origin: left; transition: transform .5s var(--ease);
-}
-.allies__row--b .ally__name {
-    font-size: clamp(1.9rem, 4.6vw, 4rem); font-weight: 900;
-    color: transparent; -webkit-text-stroke: 1.5px rgba(255, 255, 255, .55);
-}
-.allies__row--b .ally__name::after { display: none; }
-.ally__knot { flex: none; width: clamp(14px, 1.7vw, 24px); height: auto; color: var(--gold); transition: transform .6s var(--ease); }
-.allies__row--b .ally__knot { color: var(--gold-hi); }
-
-@media (hover: hover) {
-    .ally:hover .ally__name { font-variation-settings: 'wdth' 100; color: var(--navy); }
-    .ally:hover .ally__name::after { transform: scaleX(1); }
-    .allies__row--b .ally:hover .ally__name { color: var(--gold-hi); -webkit-text-stroke-color: var(--gold-hi); }
-    .ally-item:hover .ally__knot { transform: rotate(90deg) scale(1.15); }
-}
-.ally.is-active .ally__name { font-variation-settings: 'wdth' 100; color: var(--navy); }
-.ally.is-active .ally__name::after { transform: scaleX(1); }
-.ally:focus-visible { outline: none; }
-.ally:focus-visible .ally__name { outline: 3px solid var(--gold); outline-offset: 4px; border-radius: 4px; }
-
-/* without JS the rows still drift (CSS only); with JS they follow scroll and drag */
-html:not(.js) .allies__track { animation: allies-drift 60s linear infinite; }
-html:not(.js) .allies__row--b .allies__track { animation-direction: reverse; }
-@keyframes allies-drift { to { transform: translateX(-50%); } }
-
-/* logo tag: hangs from the cursor on a gold thread and swings as it moves */
-.allies__card {
-    position: fixed; left: 0; top: 0; z-index: 60; width: 236px;
-    padding: .7rem .7rem .85rem; background: var(--white); border-radius: 14px;
-    box-shadow: 0 26px 50px -22px rgba(14, 26, 54, .55), 0 0 0 1px rgba(14, 26, 54, .07);
-    pointer-events: none; opacity: 0; visibility: hidden;
-    transform-origin: 50% -30px;
-    transition: opacity .2s, visibility .2s;
-}
-.allies__card::before {
-    content: ''; position: absolute; left: 50%; top: -30px; width: 2px; height: 30px; margin-left: -1px;
-    background: linear-gradient(var(--gold-hi), var(--gold));
-}
-.allies__card::after {
-    content: ''; position: absolute; left: 50%; top: -6px; width: 10px; height: 10px; margin-left: -5px;
-    background: var(--gold); transform: rotate(45deg); border-radius: 2px;
-}
-.allies__card.is-on { opacity: 1; visibility: visible; }
-.allies__card.is-pinned { pointer-events: auto; }
-.allies__card-logo {
-    display: grid; place-items: center; height: 104px; border-radius: 10px; overflow: hidden;
-    background: var(--paper);
-}
-.allies__card-logo img { max-width: 82%; max-height: 76%; object-fit: contain; }
-.allies__card-logo .mono {
-    font-family: var(--f-display); font-weight: 850; font-size: 2.4rem; font-variation-settings: 'wdth' 120;
-    color: var(--navy); letter-spacing: .02em;
-}
-.allies__card-name { display: block; margin: .7rem .2rem 0; color: var(--ink); font-size: .95rem; line-height: 1.3; }
-.allies__card-link { display: inline-flex; align-items: center; gap: .35rem; margin: .45rem .2rem 0; font-size: .86rem; font-weight: 700; color: var(--navy); text-decoration: none; }
-.allies__card-link svg { width: 15px; height: 15px; }
-.allies__card-link[hidden] { display: none; }
+/* without JS: a plain CSS drift and CSS hover */
+html:not(.js) .strand__track { animation: strand-drift 50s linear infinite; }
+html:not(.js) .strand:hover .strand__track { animation-play-state: paused; }
+html:not(.js) .bead:hover .bead__card { transform: rotate(-4deg); }
+@keyframes strand-drift { to { transform: translateX(-50%); } }
 
 /* ---------- contact ---------- */
 
@@ -967,8 +959,8 @@ img.is-broken { visibility: hidden; }
 @media (prefers-reduced-motion: reduce) {
     html { scroll-behavior: auto; }
     *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
-    html:not(.js) .allies__track { animation: none; }
-    html:not(.js) .allies__row { overflow-x: auto; }
+    html:not(.js) .strand__track { animation: none; }
+    html:not(.js) .strand { overflow-x: auto; }
     .js .hero__title .line { font-variation-settings: 'wdth' var(--hw, 118); opacity: 1; transform: none; }
     .js .hero__fade { opacity: 1; }
 }

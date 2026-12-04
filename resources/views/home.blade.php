@@ -420,56 +420,47 @@
 {{-- ============ Partner & klien ============ --}}
 @if ($partners->isNotEmpty())
 @php
-    // enough names per copy that one copy is always wider than the screen
-    $repeat = max(1, (int) ceil(8 / $partners->count()));
-    $rowA = collect(range(1, $repeat))->flatMap(fn () => $partners)->values();
-    $half = intdiv($partners->count(), 2);
-    $rowB = $rowA->slice($half)->concat($rowA->slice(0, $half))->reverse()->values();
-    $realCount = $partners->count();
-    $knot = '<svg class="ally__knot" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5 22.5 12 12 22.5 1.5 12Z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7.5 16.5 12 12 16.5 7.5 12Z" fill="currentColor"/></svg>';
+    // enough cards per copy that one copy is always wider than the screen
+    $partnerCount = $partners->count();
+    $strand = collect(range(1, max(1, (int) ceil(10 / $partnerCount))))->flatMap(fn () => $partners)->values();
 @endphp
-<section id="partners" class="allies" aria-labelledby="partners-title">
-    <div class="wrap allies__head">
-        <h2 id="partners-title" class="h2">Dipercaya oleh perusahaan lintas industri</h2>
-        <p class="allies__hint" aria-hidden="true">
-            <i data-lucide="move-horizontal"></i>
-            <span class="allies__hint--mouse">Seret barisnya, arahkan kursor ke nama untuk melihat logo</span>
-            <span class="allies__hint--touch">Geser barisnya, ketuk nama untuk melihat logo</span>
-        </p>
+<section id="partners" class="partners" aria-labelledby="partners-title">
+    <div class="wrap partners__head">
+        <h2 id="partners-title" class="partners__title">Partner &amp; Klien Kami</h2>
+        <p class="partners__lead">Dipercaya oleh berbagai perusahaan lintas industri untuk mewujudkan transformasi digital mereka.</p>
     </div>
 
-    @foreach (['a' => $rowA, 'b' => $rowB] as $rowKey => $items)
-        <div class="allies__row allies__row--{{ $rowKey }}" @if ($rowKey === 'b') data-reverse aria-hidden="true" @endif>
-            <div class="allies__track">
-                @foreach ([false, true] as $isClone)
-                    <ul class="allies__list" @if ($isClone) aria-hidden="true" @endif>
-                        @foreach ($items as $i => $partner)
-                            @php $silent = $rowKey === 'b' || $isClone || $i >= $realCount; @endphp
-                            <li class="ally-item" @if ($silent && $rowKey === 'a' && !$isClone) aria-hidden="true" @endif>
-                                @if ($partner->website_url)
-                                    <a class="ally" href="{{ $partner->website_url }}" target="_blank" rel="noopener" draggable="false" @if ($silent) tabindex="-1" @endif
-                                       data-name="{{ $partner->name }}" data-logo="{{ $partner->logo_url }}" data-url="{{ $partner->website_url }}">
-                                        <span class="ally__name">{{ $partner->name }}</span>
-                                    </a>
-                                @else
-                                    <span class="ally" data-name="{{ $partner->name }}" data-logo="{{ $partner->logo_url }}">
-                                        <span class="ally__name">{{ $partner->name }}</span>
-                                    </span>
+    <div class="strand" data-strand>
+        <span class="strand__thread" aria-hidden="true"></span>
+        <div class="strand__track">
+            @foreach ([false, true] as $isClone)
+                <ul class="strand__list" @if ($isClone) aria-hidden="true" @endif>
+                    @foreach ($strand as $i => $partner)
+                        @php $silent = $isClone || $i >= $partnerCount; @endphp
+                        <li class="bead" @if ($silent && !$isClone) aria-hidden="true" @endif>
+                            @if ($partner->website_url)
+                                <a class="bead__card" href="{{ $partner->website_url }}" target="_blank" rel="noopener" draggable="false" @if ($silent) tabindex="-1" @endif aria-label="{{ $partner->name }} (buka situs)">
+                            @else
+                                <div class="bead__card">
+                            @endif
+                                @if ($partner->logo_url)
+                                    <img src="{{ $partner->logo_url }}" alt="{{ $partner->name }}" loading="lazy" draggable="false">
                                 @endif
-                                {!! $knot !!}
-                            </li>
-                        @endforeach
-                    </ul>
-                @endforeach
-            </div>
+                                <span class="bead__text" @if ($partner->logo_url) hidden @endif>{{ $partner->name }}</span>
+                                <svg class="bead__stitch" aria-hidden="true" preserveAspectRatio="none"><rect width="100%" height="100%" rx="16" ry="16" pathLength="100"/></svg>
+                            @if ($partner->website_url)</a>@else</div>@endif
+                            <span class="bead__name" aria-hidden="true">{{ $partner->name }}</span>
+                        </li>
+                    @endforeach
+                </ul>
+            @endforeach
         </div>
-    @endforeach
-
-    <div class="allies__card" aria-hidden="true">
-        <span class="allies__card-logo"></span>
-        <strong class="allies__card-name"></strong>
-        <a class="allies__card-link" href="#" target="_blank" rel="noopener" tabindex="-1" hidden>Kunjungi situs <i data-lucide="external-link"></i></a>
     </div>
+    <p class="partners__hint" aria-hidden="true">
+        <i data-lucide="move-horizontal"></i>
+        <span class="partners__hint--mouse">Seret deretannya atau arahkan kursor ke logo</span>
+        <span class="partners__hint--touch">Geser deretannya, ketuk logo untuk melihat nama</span>
+    </p>
 </section>
 @endif
 
