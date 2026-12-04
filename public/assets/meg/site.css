@@ -724,27 +724,112 @@ button { font: inherit; color: inherit; }
 .dialog__row { display: flex; flex-wrap: wrap; gap: 1rem 2rem; align-items: center; justify-content: space-between; margin-top: 1.5rem; }
 .dialog--cert { width: min(720px, calc(100vw - 2rem)); }
 
-/* ---------- partners ---------- */
+/* ---------- partners: names woven as two moving threads ---------- */
 
-.marquee {
-    overflow: hidden; position: relative;
-    mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
-    -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+.allies { position: relative; overflow: hidden; background: var(--white); padding-block: clamp(4.5rem, 9vw, 7.5rem) clamp(5rem, 10vw, 8rem); }
+.allies__head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 1rem 3rem; margin-bottom: clamp(2.25rem, 4.5vw, 3.5rem); }
+.allies__head .h2 { margin: 0; max-width: 15ch; }
+.allies__hint { display: flex; align-items: center; gap: .6rem; margin: 0; color: var(--muted); font-size: .92rem; max-width: 34ch; }
+.allies__hint svg { flex: none; width: 20px; height: 20px; color: var(--gold); }
+.allies__hint--touch { display: none; }
+@media (hover: none) {
+    .allies__hint--mouse { display: none; }
+    .allies__hint--touch { display: inline; }
 }
-.marquee__track { display: flex; gap: 1rem; width: max-content; animation: marquee var(--dur, 40s) linear infinite; }
-.marquee:hover .marquee__track, .marquee:focus-within .marquee__track { animation-play-state: paused; }
-.marquee--rev .marquee__track { animation-direction: reverse; }
-.marquee + .marquee { margin-top: 1rem; }
-@keyframes marquee { to { transform: translateX(-50%); } }
-.logo-tile {
-    flex: none; width: 190px; height: 96px; padding: 1rem 1.25rem;
-    display: grid; place-items: center; background: var(--white); border: 1px solid var(--line); border-radius: var(--radius-s);
-    text-decoration: none; color: var(--muted); font-weight: 700; text-align: center; font-size: .95rem;
-    transition: border-color .25s;
+
+.allies__row { position: relative; overflow: hidden; cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.allies__row.is-dragging { cursor: grabbing; }
+.allies__track { display: flex; width: max-content; will-change: transform; }
+.allies__list { display: flex; align-items: center; margin: 0; padding: 0; list-style: none; flex: none; }
+.ally-item { display: flex; align-items: center; gap: clamp(1.1rem, 2.6vw, 2.25rem); padding-right: clamp(1.1rem, 2.6vw, 2.25rem); }
+
+/* row A: ink names on white, bound by two gold stitch lines */
+.allies__row--a { padding-block: clamp(.9rem, 2vw, 1.4rem); }
+.allies__row--a::before, .allies__row--a::after {
+    content: ''; position: absolute; left: 0; right: 0; height: 3px; pointer-events: none;
+    background: repeating-linear-gradient(90deg, var(--gold) 0 14px, transparent 14px 22px, var(--navy) 22px 26px, transparent 26px 34px);
+    opacity: .55;
 }
-.logo-tile img { max-height: 100%; max-width: 100%; object-fit: contain; filter: grayscale(1); opacity: .75; transition: filter .3s, opacity .3s; }
-.logo-tile:hover { border-color: var(--gold); }
-.logo-tile:hover img { filter: none; opacity: 1; }
+.allies__row--a::before { top: 0; }
+.allies__row--a::after { bottom: 0; }
+
+/* row B: a navy ribbon crossing slightly askew, names in outline */
+.allies__row--b {
+    background: var(--navy); color: var(--white);
+    margin: clamp(.4rem, 1vw, .75rem) -3rem 0; padding: clamp(.7rem, 1.6vw, 1.1rem) 3rem;
+    transform: rotate(-1.6deg);
+    box-shadow: inset 0 3px 0 var(--teal), inset 0 -3px 0 var(--teal-deep);
+}
+
+.ally { display: inline-flex; align-items: center; text-decoration: none; color: inherit; -webkit-user-drag: none; }
+.ally__name {
+    position: relative; white-space: nowrap;
+    font-family: var(--f-display); font-weight: 800; line-height: 1.08; letter-spacing: -.01em;
+    font-size: clamp(2.3rem, 6.2vw, 5.4rem);
+    font-variation-settings: 'wdth' 70;
+    color: var(--ink);
+    transition: font-variation-settings .6s var(--ease), color .3s, -webkit-text-stroke-color .3s;
+}
+.ally__name::after {
+    content: ''; position: absolute; left: 0; right: 0; bottom: .02em; height: .07em; min-height: 3px;
+    background: var(--gold); transform: scaleX(0); transform-origin: left; transition: transform .5s var(--ease);
+}
+.allies__row--b .ally__name {
+    font-size: clamp(1.9rem, 4.6vw, 4rem); font-weight: 900;
+    color: transparent; -webkit-text-stroke: 1.5px rgba(255, 255, 255, .55);
+}
+.allies__row--b .ally__name::after { display: none; }
+.ally__knot { flex: none; width: clamp(14px, 1.7vw, 24px); height: auto; color: var(--gold); transition: transform .6s var(--ease); }
+.allies__row--b .ally__knot { color: var(--gold-hi); }
+
+@media (hover: hover) {
+    .ally:hover .ally__name { font-variation-settings: 'wdth' 100; color: var(--navy); }
+    .ally:hover .ally__name::after { transform: scaleX(1); }
+    .allies__row--b .ally:hover .ally__name { color: var(--gold-hi); -webkit-text-stroke-color: var(--gold-hi); }
+    .ally-item:hover .ally__knot { transform: rotate(90deg) scale(1.15); }
+}
+.ally.is-active .ally__name { font-variation-settings: 'wdth' 100; color: var(--navy); }
+.ally.is-active .ally__name::after { transform: scaleX(1); }
+.ally:focus-visible { outline: none; }
+.ally:focus-visible .ally__name { outline: 3px solid var(--gold); outline-offset: 4px; border-radius: 4px; }
+
+/* without JS the rows still drift (CSS only); with JS they follow scroll and drag */
+html:not(.js) .allies__track { animation: allies-drift 60s linear infinite; }
+html:not(.js) .allies__row--b .allies__track { animation-direction: reverse; }
+@keyframes allies-drift { to { transform: translateX(-50%); } }
+
+/* logo tag: hangs from the cursor on a gold thread and swings as it moves */
+.allies__card {
+    position: fixed; left: 0; top: 0; z-index: 60; width: 236px;
+    padding: .7rem .7rem .85rem; background: var(--white); border-radius: 14px;
+    box-shadow: 0 26px 50px -22px rgba(14, 26, 54, .55), 0 0 0 1px rgba(14, 26, 54, .07);
+    pointer-events: none; opacity: 0; visibility: hidden;
+    transform-origin: 50% -30px;
+    transition: opacity .2s, visibility .2s;
+}
+.allies__card::before {
+    content: ''; position: absolute; left: 50%; top: -30px; width: 2px; height: 30px; margin-left: -1px;
+    background: linear-gradient(var(--gold-hi), var(--gold));
+}
+.allies__card::after {
+    content: ''; position: absolute; left: 50%; top: -6px; width: 10px; height: 10px; margin-left: -5px;
+    background: var(--gold); transform: rotate(45deg); border-radius: 2px;
+}
+.allies__card.is-on { opacity: 1; visibility: visible; }
+.allies__card.is-pinned { pointer-events: auto; }
+.allies__card-logo {
+    display: grid; place-items: center; height: 104px; border-radius: 10px; overflow: hidden;
+    background: var(--paper);
+}
+.allies__card-logo img { max-width: 82%; max-height: 76%; object-fit: contain; }
+.allies__card-logo .mono {
+    font-family: var(--f-display); font-weight: 850; font-size: 2.4rem; font-variation-settings: 'wdth' 120;
+    color: var(--navy); letter-spacing: .02em;
+}
+.allies__card-name { display: block; margin: .7rem .2rem 0; color: var(--ink); font-size: .95rem; line-height: 1.3; }
+.allies__card-link { display: inline-flex; align-items: center; gap: .35rem; margin: .45rem .2rem 0; font-size: .86rem; font-weight: 700; color: var(--navy); text-decoration: none; }
+.allies__card-link svg { width: 15px; height: 15px; }
+.allies__card-link[hidden] { display: none; }
 
 /* ---------- contact ---------- */
 
@@ -876,16 +961,14 @@ select.field__input + .field__label {
 
 /* images that fail to load fall back to the container's own surface */
 img.is-broken { visibility: hidden; }
-.logo-tile img.is-broken { display: none; }
 
 /* ---------- reduced motion ---------- */
 
 @media (prefers-reduced-motion: reduce) {
     html { scroll-behavior: auto; }
     *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
-    .marquee__track { animation: none; flex-wrap: wrap; width: auto; justify-content: center; }
-    .marquee { mask-image: none; -webkit-mask-image: none; }
-    .marquee__track [aria-hidden="true"] { display: none; }
+    html:not(.js) .allies__track { animation: none; }
+    html:not(.js) .allies__row { overflow-x: auto; }
     .js .hero__title .line { font-variation-settings: 'wdth' var(--hw, 118); opacity: 1; transform: none; }
     .js .hero__fade { opacity: 1; }
 }
