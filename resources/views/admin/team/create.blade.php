@@ -1,17 +1,10 @@
 @extends('layouts.admin')
 
-@section('title', 'Tambah Anggota Tim')
+@section('title', 'Tambah anggota tim')
+@section('crumb')<a href="{{ route('admin.team.index') }}">Tim</a>@endsection
 
 @section('content')
-<div class="bg-white rounded-3 p-4 shadow-sm" style="max-width:1900px;">
-    <form method="POST" action="{{ route('admin.team.store') }}" enctype="multipart/form-data">
-        @csrf
-        @include('admin.team._form')
-
-        <div class="d-flex gap-2 mt-4">
-            <button type="submit" class="btn btn-brand">Simpan</button>
-            <a href="{{ route('admin.team.index') }}" class="btn btn-outline-secondary">Batal</a>
-        </div>
-    </form>
-</div>
+<x-admin.form-page :action="route('admin.team.store')" :back="route('admin.team.index')" submit="Tambah anggota" files>
+    @include('admin.team._form')
+</x-admin.form-page>
 @endsection

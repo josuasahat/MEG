@@ -1,67 +1,49 @@
 @extends('layouts.admin')
 
-@section('title', 'Kelola Partner/Klien')
+@section('title', 'Partner & klien')
+@section('crumb', 'Konten website')
+@section('actions')
+    <a href="{{ route('admin.partners.create') }}" class="btn btn--primary"><i data-lucide="plus" aria-hidden="true"></i> Tambah partner</a>
+@endsection
 
 @section('content')
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <h6 class="mb-0">Daftar Partner/Klien</h6>
-    <a href="{{ route('admin.partners.create') }}" class="btn btn-brand btn-sm">
-        <i class="bi bi-plus-lg"></i> Tambah Partner
-    </a>
-</div>
-
-<div class="bg-white rounded-3 p-4 shadow-sm">
-    <div class="table-responsive">
-        <table class="table table-hover align-middle">
-            <thead>
-                <tr class="text-secondary small">
-                    <th>Logo</th>
-                    <th>Nama</th>
-                    <th>Website</th>
-                    <th>Status</th>
-                    <th class="text-end">Aksi</th>
-                </tr>
-            </thead>
-            <tbody>
-                @forelse ($partners as $partner)
-                    <tr>
-                        <td>
-                            @if ($partner->logo_url)
-                                <img src="{{ $partner->logo_url }}" style="width:70px;height:40px;object-fit:contain;background:#f8f9fa;" class="rounded p-1">
-                            @else
-                                <span class="text-secondary small">-</span>
-                            @endif
-                        </td>
-                        <td>{{ $partner->name }}</td>
-                        <td>
-                            @if ($partner->website_url)
-                                <a href="{{ $partner->website_url }}" target="_blank" class="small">{{ $partner->website_url }}</a>
-                            @else
-                                <span class="text-secondary small">-</span>
-                            @endif
-                        </td>
-                        <td>
-                            @if ($partner->is_active)
-                                <span class="badge bg-success">Aktif</span>
-                            @else
-                                <span class="badge bg-secondary">Nonaktif</span>
-                            @endif
-                        </td>
-                        <td class="text-end">
-                            <a href="{{ route('admin.partners.edit', $partner) }}" class="btn btn-sm btn-outline-secondary">Edit</a>
-                            <form action="{{ route('admin.partners.destroy', $partner) }}" method="POST" class="d-inline" onsubmit="return confirm('Yakin hapus partner ini?');">
-                                @csrf
-                                @method('DELETE')
-                                <button type="submit" class="btn btn-sm btn-outline-danger">Hapus</button>
-                            </form>
-                        </td>
-                    </tr>
-                @empty
-                    <tr><td colspan="5" class="text-center text-secondary">Belum ada partner/klien.</td></tr>
-                @endforelse
-            </tbody>
-        </table>
-    </div>
-    <div class="mt-3">{{ $partners->links() }}</div>
+<div class="panel">
+    @if ($partners->isEmpty())
+        <x-admin.empty icon="handshake" title="Belum ada partner atau klien" text="Logo partner berjalan otomatis di website sebagai bukti kepercayaan." :href="route('admin.partners.create')" cta="Tambah partner" />
+    @else
+        <div class="table-wrap">
+            <table class="table">
+                <thead><tr><th class="num">#</th><th>Logo</th><th>Nama</th><th>Website</th><th>Status</th><th class="actions"><span class="sr-only">Aksi</span></th></tr></thead>
+                <tbody>
+                    @foreach ($partners as $partner)
+                        <tr>
+                            <td class="num">{{ $partner->order }}</td>
+                            <td class="cell-media">
+                                @if ($partner->logo_url)
+                                    <img src="{{ $partner->logo_url }}" alt="" class="thumb thumb--contain">
+                                @else
+                                    <span class="thumb-empty"><i data-lucide="building-2" aria-hidden="true"></i></span>
+                                @endif
+                            </td>
+                            <td class="cell-main"><div class="row-title">{{ $partner->name }}</div></td>
+                            <td data-label="Website">
+                                @if ($partner->website_url)
+                                    <a href="{{ $partner->website_url }}" target="_blank" rel="noopener" class="row-sub">{{ Str::limit(preg_replace('#^https?://#', '', $partner->website_url), 32) }}</a>
+                                @else
+                                    <span class="row-sub">-</span>
+                                @endif
+                            </td>
+                            <td><x-admin.status :active="$partner->is_active" /></td>
+                            <td class="actions">
+                                <x-admin.edit-link :href="route('admin.partners.edit', $partner)" :what="$partner->name" />
+                                <x-admin.delete :action="route('admin.partners.destroy', $partner)" :what="'partner ' . $partner->name" />
+                            </td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </div>
+        {{ $partners->links() }}
+    @endif
 </div>
 @endsection

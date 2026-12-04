@@ -1,37 +1,17 @@
-<div class="mb-3">
-    <label class="form-label">Nama Perusahaan/Mitra</label>
-    <input type="text" name="name" class="form-control" value="{{ old('name', $partner->name ?? '') }}" required>
+<div class="field">
+    <label for="f-name">Nama perusahaan</label>
+    <input id="f-name" type="text" name="name" class="input" value="{{ old('name', $partner->name ?? '') }}" required maxlength="255">
+    <p class="hint">Ditampilkan bila logo tidak tersedia, dan dipakai sebagai teks alternatif logo.</p>
 </div>
 
-<div class="mb-3">
-    <label class="form-label">Upload Logo (maks 2MB,background transparan/putih)</label>
-    <input type="file" name="logo_file" class="form-control" accept="image/*">
-    @isset($partner)
-        @if ($partner->logo_url)
-            <img src="{{ $partner->logo_url }}" class="mt-2 rounded border p-2" style="max-height:80px;background:#fff;">
-        @endif
-    @endisset
+<x-admin.image file="logo_file" url="logo" :url-value="$partner->logo ?? ''" :current="$partner->logo_url ?? null" label="Logo" variant="contain" hint="Latar transparan atau putih paling rapi. Maksimal 2 MB." />
+
+<div class="field">
+    <label for="f-web">Website partner <span class="opt">(opsional)</span></label>
+    <input id="f-web" type="url" name="website_url" class="input" value="{{ old('website_url', $partner->website_url ?? '') }}" placeholder="https://...">
 </div>
 
-<div class="mb-3">
-    <label class="form-label">Atau URL Logo </label>
-    <input type="text" name="logo" class="form-control" value="{{ old('logo', $partner->logo ?? '') }}" placeholder="https://...">
-</div>
-
-<div class="mb-3">
-    <label class="form-label">Website Mitra </label>
-    <input type="url" name="website_url" class="form-control" value="{{ old('website_url', $partner->website_url ?? '') }}" placeholder="https://...">
-</div>
-
-<div class="row">
-    <div class="col-md-6 mb-3">
-        <label class="form-label">Urutan Tampil</label>
-        <input type="number" name="order" class="form-control" value="{{ old('order', $partner->order ?? 0) }}" min="0">
-    </div>
-    <div class="col-md-6 mb-3 d-flex align-items-end">
-        <div class="form-check">
-            <input class="form-check-input" type="checkbox" name="is_active" id="is_active" value="1" {{ old('is_active', $partner->is_active ?? true) ? 'checked' : '' }}>
-            <label class="form-check-label" for="is_active">Tampilkan di website</label>
-        </div>
-    </div>
+<div class="cols-2">
+    <x-admin.order :value="$partner->order ?? 0" />
+    <x-admin.toggle :checked="$partner->is_active ?? true" />
 </div>

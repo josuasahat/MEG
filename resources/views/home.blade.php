@@ -1,748 +1,625 @@
 @extends('layouts.app')
 
+@php
+    $companyName = $settings['company_name'] ?? 'PT Main Epic Global';
+    $logoUrl = asset('storage/logo.png');
+    $monogram = collect(preg_split('/\s+/', trim(preg_replace('/^PT\.?\s+/i', '', $companyName))))
+        ->filter()->take(3)->map(fn ($w) => mb_strtoupper(mb_substr($w, 0, 1)))->implode('');
+    $website = $settings['contact_website'] ?? '';
+    $websiteLabel = $website ? preg_replace('#^https?://#', '', rtrim($website, '/')) : '';
+    $heroImage = !empty($settings['hero_image'])
+        ? (Str::startsWith($settings['hero_image'], ['http://', 'https://']) ? $settings['hero_image'] : asset('storage/' . $settings['hero_image']))
+        : null;
+    $addressLines = preg_split('/\r?\n/', trim($settings['contact_address'] ?? ''));
+    $city = trim(end($addressLines) ?: 'Indonesia');
+
+    $missionItems = collect(preg_split('/\d+\.\s+/', $settings['mission_text'] ?? '', -1, PREG_SPLIT_NO_EMPTY))
+        ->map(fn ($item) => trim($item))->filter()->values();
+
+    $stats = [
+        ['label' => 'Proyek selesai', 'value' => $settings['stat_projects'] ?? ''],
+        ['label' => 'Klien aktif', 'value' => $settings['stat_clients'] ?? ''],
+        ['label' => 'Tahun pengalaman', 'value' => $settings['stat_years'] ?? ''],
+        ['label' => 'Kepuasan klien', 'value' => $settings['stat_satisfaction'] ?? ''],
+    ];
+    $stats = array_values(array_filter($stats, fn ($s) => trim($s['value']) !== ''));
+
+    $steps = [
+        ['title' => 'Discovery', 'desc' => 'Kami mendengar kebutuhan bisnis Anda, menganalisis masalah, lalu menyepakati ruang lingkup.'],
+        ['title' => 'Design', 'desc' => 'Wireframe dan desain UI/UX yang bisa Anda klik dan uji sebelum satu baris kode ditulis.'],
+        ['title' => 'Development', 'desc' => 'Coding dan integrasi sistem dalam sprint pendek, dengan demo rutin di setiap akhir sprint.'],
+        ['title' => 'Testing', 'desc' => 'QA, uji keamanan, dan UAT bersama tim Anda agar rilis berjalan tanpa kejutan.'],
+        ['title' => 'Launch', 'desc' => 'Deployment ke produksi, pelatihan pengguna, lalu pemeliharaan berkelanjutan.'],
+    ];
+
+    $categories = $portfolios->pluck('category')->filter()->countBy();
+
+    $socialIcons = [
+        'facebook' => ['label' => 'Facebook', 'path' => '<path d="M18 2h-3a5 5 0 00-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 011-1h3z"/>'],
+        'twitter' => ['label' => 'X (Twitter)', 'path' => '<path d="M18.24 2.5h3.3l-7.2 8.23L23 21.5h-6.63l-5.2-6.8-5.94 6.8H1.9l7.7-8.8L1.3 2.5h6.8l4.7 6.22 5.44-6.22zm-1.16 17h1.83L6.98 4.4H5.02l12.06 15.1z"/>'],
+        'linkedin' => ['label' => 'LinkedIn', 'path' => '<path d="M4.98 3.5a2.5 2.5 0 11-.02 5.001A2.5 2.5 0 014.98 3.5zM3 9h4v12H3zM10 9h3.8v1.7h.05c.53-.95 1.83-1.95 3.77-1.95 4.03 0 4.78 2.55 4.78 5.86V21h-4v-5.6c0-1.34-.02-3.06-1.87-3.06-1.87 0-2.16 1.46-2.16 2.96V21h-4z"/>'],
+        'instagram' => ['label' => 'Instagram', 'path' => '<path d="M12 2.2c3.2 0 3.6 0 4.8.1 3.3.1 4.8 1.7 4.9 4.9.1 1.3.1 1.6.1 4.8s0 3.6-.1 4.8c-.1 3.2-1.7 4.8-4.9 4.9-1.3.1-1.6.1-4.8.1s-3.6 0-4.8-.1c-3.3-.1-4.8-1.7-4.9-4.9C2.2 15.6 2.2 15.2 2.2 12s0-3.6.1-4.8C2.4 3.9 3.9 2.4 7.2 2.3c1.2-.1 1.6-.1 4.8-.1zm0 4.7a5.1 5.1 0 100 10.2 5.1 5.1 0 000-10.2zm0 8.4a3.3 3.3 0 110-6.6 3.3 3.3 0 010 6.6zm5.3-9.8a1.2 1.2 0 100 2.4 1.2 1.2 0 000-2.4z"/>'],
+    ];
+    $socials = collect($socialIcons)
+        ->map(fn ($meta, $key) => $meta + ['url' => trim($settings['social_' . $key] ?? '')])
+        ->filter(fn ($s) => $s['url'] !== '' && $s['url'] !== '#');
+
+    $navItems = [
+        ['href' => '#about', 'label' => 'Tentang'],
+        ['href' => '#services', 'label' => 'Layanan'],
+        ['href' => '#process', 'label' => 'Proses'],
+        ['href' => '#portfolio', 'label' => 'Portofolio'],
+        ['href' => '#team', 'label' => 'Tim'],
+    ];
+@endphp
+
 @section('content')
-<div x-data="{ mobileMenuOpen: false, isScrolled: false }"
-     x-init="window.addEventListener('scroll', () => isScrolled = window.scrollY > 50)">
+<div class="progress" aria-hidden="true"></div>
 
-    {{-- Navbar --}}
-    <nav :class="isScrolled ? 'bg-white/80 backdrop-blur-md border-slate-200 shadow-sm py-4' : 'bg-transparent py-6'"
-         class="fixed w-full z-50 transition-all duration-300 border-b border-transparent">
-        <div class="max-w-7xl mx-auto px-6 lg:px-8 flex justify-between items-center">
-            <a href="{{ route('home') }}" class="flex items-center gap-3 group cursor-pointer">
-                <div class="bg-rounded-lg p-1 ">
-                    <img src="{{ asset('storage/logo.png') }}" alt="{{ $settings['company_name'] ?? 'PT Main Epic Global' }}" class="h-20 w-auto">
-                </div>
-                <span class="font-outfit font-bold text-lg tracking-wide text-brand-navy hidden sm:inline">
-                    {{ $settings['company_name'] ?? 'PT Main Epic Global' }}
-                </span>
-            </a>
+{{-- ============ Navigasi ============ --}}
+<header class="nav">
+    <div class="wrap nav__in">
+        <a href="{{ route('home') }}" class="brand" aria-label="{{ $companyName }}, kembali ke atas">
+            <img class="brand__logo" src="{{ $logoUrl }}" alt="" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'brand__mark',textContent:'{{ $monogram }}'}))">
+            <span class="brand__name">{{ $companyName }}</span>
+        </a>
+        <nav aria-label="Navigasi utama">
+            <ul class="nav__links">
+                @foreach ($navItems as $item)
+                    <li><a href="{{ $item['href'] }}">{{ $item['label'] }}</a></li>
+                @endforeach
+            </ul>
+        </nav>
+        <a href="#contact" class="btn nav__cta">Konsultasi proyek</a>
+        <button class="nav__toggle" type="button" aria-expanded="false" aria-controls="menu" aria-label="Buka menu"><span></span></button>
+    </div>
+</header>
 
-            <div class="hidden md:flex items-center gap-8 font-medium text-sm text-slate-600">
-                <a href="#about" class="hover:text-brand-teal transition-colors">Tentang</a>
-                <a href="#services" class="hover:text-brand-teal transition-colors">Layanan</a>
-                <a href="#portfolio" class="hover:text-brand-teal transition-colors">Portofolio</a>
-                <a href="#contact" class="hover:text-brand-teal transition-colors">Kontak</a>
-                <a href="#contact" class="btn-lift px-5 py-2.5 rounded-full bg-brand-navy hover:bg-brand-teal text-white transition-all">
-                    Mulai Proyek
-                </a>
-            </div>
+<div class="menu" id="menu">
+    <ul>
+        @foreach ($navItems as $item)
+            <li><a class="menu__link" href="{{ $item['href'] }}">{{ $item['label'] }} <i data-lucide="arrow-down-right" aria-hidden="true"></i></a></li>
+        @endforeach
+        <li><a class="menu__link" href="#contact">Kontak <i data-lucide="arrow-down-right" aria-hidden="true"></i></a></li>
+    </ul>
+    @if (!empty($settings['contact_email']))
+        <a href="mailto:{{ $settings['contact_email'] }}" class="btn">Email kami</a>
+    @endif
+</div>
 
-            <button class="md:hidden text-brand-navy" @click="mobileMenuOpen = !mobileMenuOpen">
-                <i data-lucide="menu" x-show="!mobileMenuOpen"></i>
-                <i data-lucide="x" x-show="mobileMenuOpen" x-cloak></i>
-            </button>
-        </div>
+<main id="main">
 
-        <div x-show="mobileMenuOpen" x-cloak class="absolute top-full left-0 w-full bg-white border-b border-slate-200 shadow-md py-4 px-6 flex flex-col gap-4 md:hidden">
-            <a href="#about" class="text-lg py-2 text-slate-700 hover:text-brand-teal " @click="mobileMenuOpen = false">Tentang</a>
-            <a href="#services" class="text-lg py-2 text-slate-700 hover:text-brand-teal" @click="mobileMenuOpen = false">Layanan</a>
-            <a href="#portfolio" class="text-lg py-2 text-slate-700 hover:text-brand-teal" @click="mobileMenuOpen = false">Portofolio</a>
-            <a href="#contact" class="text-lg py-2 text-slate-700 hover:text-brand-teal" @click="mobileMenuOpen = false">Kontak</a>
-        </div>
-    </nav>
+{{-- ============ Hero: tenunan interaktif ============ --}}
+<section class="hero" aria-labelledby="hero-title">
+    <canvas class="hero__loom" aria-hidden="true"></canvas>
+    <div class="hero__shade" aria-hidden="true"></div>
 
-    {{-- 1. Hero / Cover --}}
-<section class="relative pt-32 pb-20 lg:pt-48 lg:pb-32 overflow-hidden flex items-center min-h-screen bg-gradient-to-b from-white to-slate-50">
-    <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] bg-brand-navy/100 rounded-full blur-[120px] pointer-events-none animate-float"></div>
-    <div class="absolute top-0 right-0 w-[500px] h-[500px] bg-brand-gold/100 rounded-full blur-[100px] pointer-events-none animate-float-slower"></div>
+    <div class="wrap hero__body {{ $heroImage ? '' : 'hero__body--solo' }}">
+        <div>
+            @if (!empty($settings['hero_badge']))
+                <p class="hero__badge hero__fade"><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 4 12l8 10 8-10z"/></svg></i>{{ $settings['hero_badge'] }}</p>
+            @endif
 
-    <div class="max-w-7xl mx-auto px-6 lg:px-8 relative z-10 w-full">
-        <div class="grid lg:grid-cols-2 gap-16 items-center">
-            <div class="max-w-3xl">
-                <div data-aos="fade-down" class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brand-gold/10 border border-brand-gold/30 text-brand-navy text-sm font-medium mb-6">
-                    <i data-lucide="zap" class="w-4 h-4 text-brand-gold animate-pulse-soft"></i>
-                    <span>{{ $settings['hero_badge'] ?? 'Software House Terdepan di Indonesia' }}</span>
-                </div>
+            <h1 id="hero-title" class="display hero__title">
+                <span class="line">{{ $settings['hero_title_line1'] ?? 'Membangun Masa Depan' }}</span>
+                @if (!empty($settings['hero_title_line2']))
+                    <span class="line">{{ $settings['hero_title_line2'] }}</span>
+                @endif
+            </h1>
 
-                <h1 data-aos="fade-up" data-aos-delay="100" class="font-outfit text-5xl lg:text-7xl font-bold text-brand-navy leading-[1.1] mb-6">
-                    {{ $settings['hero_title_line1'] ?? 'Membangun Masa Depan' }} <br class="hidden md:block">
-                    <span class="text-transparent bg-clip-text bg-gradient-to-r from-brand-teal to-brand-gold">{{ $settings['hero_title_line2'] ?? 'Digital Anda' }}</span>
-                </h1>
-
+            <div class="hero__fade">
                 @if (!empty($settings['company_tagline']))
-                    <p data-aos="fade-up" data-aos-delay="150" class="text-brand-teal font-outfit font-medium text-lg mb-4">{{ $settings['company_tagline'] }}</p>
+                    <p class="hero__tagline">{{ $settings['company_tagline'] }}</p>
+                @endif
+                @if (!empty($settings['hero_subtitle']))
+                    <p class="hero__sub">{{ $settings['hero_subtitle'] }}</p>
                 @endif
 
-                <p data-aos="fade-up" data-aos-delay="200" class="text-lg lg:text-xl text-slate-600 mb-10 max-w-2xl leading-relaxed">
-                    {{ $settings['hero_subtitle'] ?? '' }}
-                </p>
+                <div class="hero__actions">
+                    <a href="#portfolio" class="btn">Lihat portofolio</a>
+                    <a href="#contact" class="btn btn--ghost">Konsultasi gratis</a>
+                </div>
+                <p class="hero__hint"><i data-lucide="mouse-pointer-2" aria-hidden="true"></i> Gerakkan kursor di atas tenunan untuk menyibak benangnya.</p>
+            </div>
+        </div>
 
-                <div data-aos="fade-up" data-aos-delay="300" class="flex flex-wrap gap-4">
-                    <a href="#portfolio" class="btn-lift px-8 py-4 rounded-full bg-brand-gold hover:bg-brand-navy text-white font-semibold transition-all flex items-center gap-2 shadow-lg shadow-brand-gold/20">
-                        Lihat Portofolio <i data-lucide="arrow-right" class="w-5 h-5"></i>
-                    </a>
-                    <a href="#contact" class="btn-lift px-8 py-4 rounded-full bg-white hover:bg-slate-50 border border-slate-200 text-brand-navy font-medium transition-all shadow-sm">
-                        Konsultasi Gratis
-                    </a>
+        @if ($heroImage)
+            <div class="hero__frame hero__fade">
+                <div class="hero__frame-card">
+                    <img src="{{ $heroImage }}" alt="Karya {{ $companyName }}">
                 </div>
             </div>
+        @endif
+    </div>
 
-            @if (!empty($settings['hero_image']))
-                <div class="hidden lg:block relative"
-                     style="perspective: 1500px;"
-                     x-data="{
-                        rx: 0, ry: 0,
-                        handleMove(e) {
-                            const r = $refs.tiltCard.getBoundingClientRect();
-                            const px = (e.clientX - r.left) / r.width - 0.5;
-                            const py = (e.clientY - r.top) / r.height - 0.5;
-                            this.ry = px * 14;
-                            this.rx = py * -14;
-                        },
-                        reset() { this.rx = 0; this.ry = 0; }
-                     }"
-                     @mousemove="handleMove"
-                     @mouseleave="reset">
-
-                    {{-- glow di belakang, ikut miring dikit --}}
-                    <div class="absolute -inset-6 bg-gradient-to-tr from-brand-teal/25 to-brand-gold/25 rounded-[2.5rem] blur-3xl animate-float-slower"></div>
-
-                    {{-- wrapper yang di-tilt pakai transform 3D --}}
-                    <div x-ref="tiltCard"
-                         data-aos="fade-left" data-aos-delay="0"
-                         class="relative transition-transform duration-150 ease-out"
-                         style="transform-style: preserve-3d;"
-                         :style="`transform: rotateX(${rx}deg) rotateY(${ry}deg)`">
-
-                        {{-- kartu bayangan berlapis di belakang --}}
-                        <div class="absolute -top-6 -right-6 w-full h-full rounded-[2rem] bg-brand-navy/95 border border-brand-teal/10" style="transform: translateZ(-90px);"></div>
-                        <div class="absolute -top-3 -right-3 w-full h-full rounded-[2rem] bg-brand-gold border border-slate-200 shadow-xl" style="transform: translateZ(-20px);"></div>
-
-                        {{-- frame "browser" biar keliatan kayak produk digital --}}
-                        <div class="relative z-10 rounded-[2rem] overflow-hidden border border-slate-200 shadow-2xl shadow-brand-teal/30 bg-white" style="transform: translateZ(0px);">
-                            <div class="flex items-center gap-1.5 px-4 py-3 bg-slate-100 border-b border-slate-200">
-                                <span class="w-2.5 h-2.5 rounded-full bg-red-400"></span>
-                                <span class="w-2.5 h-2.5 rounded-full bg-yellow-400"></span>
-                                <span class="w-2.5 h-2.5 rounded-full bg-green-400"></span>
-                                <div class="ml-3 flex-1 bg-white rounded-full h-5 flex items-center px-3 text-[10px] text-slate-400">
-                                    {{ $settings['contact_website'] ? preg_replace('#^https?://#', '', $settings['contact_website']) : 'mainepicglobal.com' }}
-                                </div>
-                            </div>
-                            <img src="{{ Str::startsWith($settings['hero_image'], ['http://', 'https://']) ? $settings['hero_image'] : asset('storage/' . $settings['hero_image']) }}"
-                                 alt="{{ $settings['company_name'] ?? 'PT Main Epic Global' }}"
-                                 class="w-full object-cover" style="max-height:920px;">
-                        </div>
-
-                        {{-- floating card kiri bawah, melayang di depan (translateZ positif) --}}
-                        <div data-aos="fade-up" data-aos-delay="10"
-                             class="absolute -bottom-8 -left-8 z-20 bg-white rounded-2xl shadow-xl p-4 flex items-center gap-3 border border-slate-100 animate-float-slower"
-                             style="transform: translateZ(60px);">
-                            <div class="w-10 h-10 rounded-full bg-brand-teal/10 flex items-center justify-center">
-                                <i data-lucide="check-circle-2" class="w-14 h-14 text-brand-teal font-bold"></i>
-                            </div>
-                            <div>
-                                <div class="text-sm font-bold text-brand-navy">{{ $settings['stat_projects'] ?? '50+' }} Proyek</div>
-                                <div class="text-xs text-slate-00 font-semibold">Diselesaikan tepat waktu</div>
-                            </div>
-                        </div>
-
-                
-
-                        {{-- mini stat card tambahan, kanan tengah --}}
-                        <div data-aos="fade-left" data-aos-delay="750"
-                             class="absolute top-1/2 -right-10 -translate-y-1/2 z-20 bg-white rounded-2xl shadow-xl px-4 py-3 border border-slate-100 animate-float-slower"
-                             style="transform: translateZ(50px) translateY(-50%);">
-                            <div class="flex items-center gap-2">
-                                <i data-lucide="trending-up" class="w-14 h-14 text-brand-gold"></i>
-                                <div class="text-xs">
-                                    <div class="font-bold text-brand-navy">{{ $settings['stat_satisfaction'] ?? '98%' }}</div>
-                                    <div class="text-slate-00 font-semibold">Kepuasan Klien</div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            @endif
-        </div>
+    <div class="wrap hero__base hero__fade">
+        <span><i data-lucide="map-pin" aria-hidden="true" style="width:16px;height:16px;vertical-align:-3px"></i> {{ $city }}</span>
+        <a href="#about">Kenali kami lebih dekat <i data-lucide="arrow-down" aria-hidden="true"></i></a>
     </div>
 </section>
+<div class="band" aria-hidden="true"></div>
 
-   {{-- 2 & 3. Tentang + Visi Misi + Nilai --}}
-    <section id="about" class="py-28 bg-gradient-to-b from-slate-50 via-white to-slate-50 relative border-t border-slate-200 overflow-hidden">
-    {{-- Decorative background --}}
-    <div class="absolute top-0 left-1/2 -translate-x-1/2 w-[900px] h-[900px] bg-brand-gold/80 rounded-full blur-[140px] pointer-events-none"></div>
-    <div class="absolute bottom-0 right-0 w-[500px] h-[500px] bg-brand-teal/10 rounded-full blur-[120px] pointer-events-none"></div>
-
-    <div class="max-w-7xl mx-auto px-6 lg:px-8 relative z-10">
-
-        {{-- Section header --}}
-        <div class="text-center max-w-2xl mx-auto mb-16" data-aos="fade-up">
-            <span class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-brand-gold/10 border border-brand-gold/30 text-brand-navy text-xs font-semibold tracking-wider uppercase mb-4">
-                <i data-lucide="sparkles" class="w-3.5 h-3.5 text-brand-gold"></i>
-                Tentang Kami
-            </span>
-            <h2 class="font-outfit text-3xl md:text-5xl font-bold text-brand-navy leading-tight">
-                {{ $settings['company_name'] ?? 'Kami' }}
-            </h2>
-            @if (!empty($settings['business_field']))
-                <div class="inline-flex items-center gap-2 mt-4 px-4 py-1.5 rounded-full bg-brand-teal/10 border border-brand-teal/30 text-brand-navy text-sm font-medium">
-                    <i data-lucide="briefcase" class="w-4 h-4 text-brand-teal"></i>
-                    <span>{{ $settings['business_field'] }}</span>
-                </div>
-            @endif
-        </div>
-
-        <div class="grid lg:grid-cols-5 gap-10 items-start">
-
-            {{-- Left: Deskripsi + Visi + Misi --}}
-            <div class="lg:col-span-3 space-y-8" data-aos="fade-right">
-
-                <div class="space-y-4 text-slate-600 leading-relaxed text-[15px]">
-                    <p>{{ $settings['about_paragraph_1'] ?? '' }}</p>
-                    <p>{{ $settings['about_paragraph_2'] ?? '' }}</p>
-                </div>
-
-                {{-- Visi --}}
-                <div data-aos="fade-up" data-aos-delay="100"
-                     class="p-7 rounded-2xl bg-white border border-slate-200/80 shadow-[0_8px_30px_rgb(0,0,0,0.04)] relative overflow-hidden group hover:border-brand-gold/50 hover:shadow-[0_12px_40px_rgb(0,0,0,0.08)] hover:-translate-y-0.5 transition-all duration-300">
-                    <div class="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-brand-gold/0 via-brand-gold to-brand-gold/0 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
-                    <div class="absolute -top-8 -right-8 w-32 h-32 bg-brand-gold/10 rounded-full blur-2xl"></div>
-                    <div class="flex items-center gap-3 mb-3 relative">
-                        <div class="w-12 h-12 shrink-0 rounded-xl bg-gradient-to-br from-brand-gold/20 to-brand-gold/5 flex items-center justify-center transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-6 ring-1 ring-brand-gold/20">
-                            <i data-lucide="target" class="w-5 h-5 text-brand-gold"></i>
-                        </div>
-                        <h3 class="font-outfit text-xl font-semibold text-brand-navy">Visi</h3>
-                    </div>
-                    <p class="text-sm text-slate-600 leading-relaxed pl-15 relative">{{ $settings['vision_text'] ?? '' }}</p>
-                </div>
-
-                {{-- Misi --}}
-                @php
-                    $missionItems = collect(preg_split('/\d+\.\s+/', $settings['mission_text'] ?? '', -1, PREG_SPLIT_NO_EMPTY))
-                        ->map(fn($item) => trim($item))
-                        ->filter()
-                        ->values();
-                @endphp
-                <div data-aos="fade-up" data-aos-delay="200"
-                    class="p-7 rounded-2xl bg-white border border-slate-200/80 shadow-[0_8px_30px_rgb(0,0,0,0.04)] relative overflow-hidden group hover:border-brand-teal/50 hover:shadow-[0_12px_40px_rgb(0,0,0,0.08)] hover:-translate-y-0.5 transition-all duration-300">
-                    <div class="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-brand-teal/0 via-brand-teal to-brand-teal/0 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
-                    <div class="absolute -top-8 -right-8 w-32 h-32 bg-brand-teal/10 rounded-full blur-2xl"></div>
-                    <div class="flex items-center gap-3 mb-4 relative">
-                        <div class="w-12 h-12 shrink-0 rounded-xl bg-gradient-to-br from-brand-teal/20 to-brand-teal/5 flex items-center justify-center transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-6 ring-1 ring-brand-teal/20">
-                            <i data-lucide="lightbulb" class="w-5 h-5 text-brand-teal"></i>
-                        </div>
-                        <h3 class="font-outfit text-xl font-semibold text-brand-navy">Misi</h3>
-                    </div>
-
-                    @if ($missionItems->count() > 1)
-                        <ol class="space-y-3 pl-15 relative">
-                            @foreach ($missionItems as $idx => $item)
-                                <li class="flex gap-3 text-sm text-slate-600 leading-relaxed">
-                                    <span class="shrink-0 mt-0.5 w-5 h-5 rounded-full bg-brand-teal/10 text-brand-teal text-[11px] font-bold flex items-center justify-center ring-1 ring-brand-teal/20">{{ $idx + 1 }}</span>
-                                    <span>{{ $item }}</span>
-                                </li>
-                            @endforeach
-                        </ol>
-                    @else
-                        <p class="text-sm text-slate-600 leading-relaxed pl-15 relative">{{ $settings['mission_text'] ?? '' }}</p>
-                    @endif
+{{-- ============ Tentang, visi, misi, nilai ============ --}}
+<section id="about" class="section section--paper" aria-labelledby="about-title">
+    <div class="wrap">
+        <div class="about">
+            <div>
+                <h2 id="about-title" class="h2">Tentang {{ $companyName }}</h2>
+                @if (!empty($settings['business_field']))
+                    <p class="about__field"><i data-lucide="briefcase" aria-hidden="true"></i>{{ $settings['business_field'] }}</p>
+                @endif
+                <div class="about__text">
+                    @if (!empty($settings['about_paragraph_1']))<p>{{ $settings['about_paragraph_1'] }}</p>@endif
+                    @if (!empty($settings['about_paragraph_2']))<p>{{ $settings['about_paragraph_2'] }}</p>@endif
                 </div>
             </div>
 
-            {{-- Right: Nilai Perusahaan --}}
-            <div data-aos="fade-left"
-                 class="lg:col-span-2 bg-gradient-to-br from-brand-navy via-brand-navy to-[#0d2438] p-8 md:p-10 rounded-3xl border border-white/10 shadow-2xl shadow-brand-navy/30 relative overflow-hidden lg:sticky lg:top-28">
-                {{-- Ambient glow --}}
-                <div class="absolute -top-16 -right-16 w-56 h-56 bg-brand-gold/20 rounded-full blur-[100px]"></div>
-                <div class="absolute -bottom-16 -left-16 w-56 h-56 bg-brand-teal/20 rounded-full blur-[100px]"></div>
-                {{-- Subtle grid texture --}}
-                <div class="absolute inset-0 opacity-[0.04] bg-[linear-gradient(to_right,#fff_1px,transparent_1px),linear-gradient(to_bottom,#fff_1px,transparent_1px)] bg-[size:24px_24px]"></div>
+            <div>
+                @if (!empty($settings['vision_text']))
+                    <figure class="vision" style="margin:0">
+                        <p class="vision__label">Visi kami</p>
+                        <blockquote class="vision__text" style="margin:0">{{ $settings['vision_text'] }}</blockquote>
+                    </figure>
+                @endif
 
-                <div class="relative">
-                    <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-brand-gold text-[11px] font-semibold tracking-wider uppercase mb-4">
-                        <i data-lucide="gem" class="w-3.5 h-3.5"></i>
-                        Nilai Kami
-                    </span>
-                    <h3 class="font-outfit text-2xl md:text-3xl font-semibold text-white mb-8 leading-snug">
-                        Nilai Perusahaan Kami
-                    </h3>
-
-                    <div class="space-y-5">
-                        @forelse ($companyValues as $val)
-                            <div data-aos="fade-up" data-aos-delay="{{ $loop->index * 100 }}"
-                                 class="flex gap-4 group p-4 rounded-2xl border border-white/0 hover:border-white/10 hover:bg-white/5 transition-all duration-300">
-                                <div class="shrink-0 w-12 h-12 rounded-xl bg-white/10 backdrop-blur-sm flex items-center justify-center ring-1 ring-white/10 transition-transform duration-300 group-hover:scale-110 group-hover:rotate-6">
-                                    <i data-lucide="{{ $val->icon ?: 'zap' }}"
-                                       class="w-5 h-5 {{ $val->color === 'navy' ? 'text-white' : ($val->color === 'teal' ? 'text-brand-teal' : 'text-brand-gold') }}"></i>
-                                </div>
-                                <div>
-                                    <h4 class="font-outfit text-lg font-medium text-white">{{ $val->title }}</h4>
-                                    <p class="text-sm text-slate-300/90 mt-1 leading-relaxed">{{ $val->description }}</p>
-                                </div>
-                            </div>
-                        @empty
-                            <p class="text-slate-300 text-sm">Belum ada nilai perusahaan yang ditambahkan.</p>
-                        @endforelse
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-</section>
-
-    {{-- 5. Layanan (dinamis dari DB) --}}
-    <section id="services" class="py-24 relative bg-white">
-        <div class="max-w-7xl mx-auto px-6 lg:px-8">
-            <div class="text-center max-w-2xl mx-auto mb-16" data-aos="fade-up">
-                <h2 class="font-outfit text-3xl md:text-4xl font-bold text-brand-navy mb-4">Layanan & Solusi Kami</h2>
-                <p class="text-slate-600">Dari konsep hingga peluncuran, kami menyediakan ekosistem layanan teknologi menyeluruh (end-to-end) untuk digitalisasi bisnis Anda.</p>
-            </div>
-
-            <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-                @forelse ($services as $service)
-                    <div data-aos="fade-up" data-aos-delay="{{ ($loop->index % 3) * 100 }}" class="bg-white p-8 rounded-3xl border border-slate-200 shadow-sm hover:border-brand-gold/50 hover:shadow-lg hover:-translate-y-1 transition-all duration-300 group">
-                        <div class="w-14 h-14 rounded-2xl bg-brand-navy/10 flex items-center justify-center mb-6 group-hover:bg-brand-gold group-hover:text-white group-hover:scale-110 group-hover:rotate-6 transition-all duration-300 text-brand-navy">
-                            <i data-lucide="{{ $service->icon ?: 'monitor' }}" class="w-6 h-6"></i>
-                        </div>
-                        <h3 class="font-outfit text-xl font-semibold text-brand-navy mb-3">{{ $service->title }}</h3>
-                        <p class="text-slate-600 text-sm mb-6 leading-relaxed">{{ $service->description }}</p>
-                        @if (!empty($service->benefits))
-                            <ul class="space-y-2">
-                                @foreach ($service->benefits as $benefit)
-                                    <li class="flex items-center gap-2 text-sm text-slate-600">
-                                        <div class="w-1.5 h-1.5 rounded-full bg-brand-gold"></div>
-                                        {{ $benefit }}
-                                    </li>
+                @if (!empty($settings['mission_text']))
+                    <div class="mission">
+                        <h3 class="mission__label">Misi kami</h3>
+                        @if ($missionItems->count() > 1)
+                            <ol>
+                                @foreach ($missionItems as $item)
+                                    <li>{{ $item }}</li>
                                 @endforeach
-                            </ul>
+                            </ol>
+                        @else
+                            <p>{{ $settings['mission_text'] }}</p>
                         @endif
                     </div>
-                @empty
-                    <p class="text-slate-500 col-span-3 text-center">Belum ada layanan yang ditambahkan.</p>
-                @endforelse
+                @endif
             </div>
         </div>
-    </section>
 
-    {{-- 6 & 10. Keunggulan & Statistik --}}
-    <section class="py-24 bg-gradient-to-b from-slate-50 to-white border-t border-b border-slate-200">
-        <div class="max-w-7xl mx-auto px-6 lg:px-8">
-            <div class="grid lg:grid-cols-2 gap-16 items-center">
-                <div>
-                    <h2 class="font-outfit text-3xl md:text-4xl font-bold text-brand-navy mb-6">Mengapa Memilih Kami?</h2>
-                    <p class="text-slate-600 mb-8" data-aos="fade-up">
-                        Kami bukan sekadar vendor, melainkan partner strategis teknologi Anda. Kami memadukan keahlian teknis mendalam dengan pemahaman bisnis untuk menghasilkan ROI maksimal.
-                    </p>
-                    <div class="space-y-6">
-                        @forelse ($advantages as $item)
-                            <div data-aos="fade-right" data-aos-delay="{{ $loop->index * 80 }}" class="flex gap-3">
-                                <i data-lucide="check-circle-2" class="w-6 h-6 text-brand-teal shrink-0"></i>
-                                <span class="text-slate-700">{{ $item->text }}</span>
-                            </div>
-                        @empty
-                            <p class="text-slate-500 text-sm">Belum ada poin keunggulan yang ditambahkan.</p>
-                        @endforelse
+        @if ($companyValues->isNotEmpty())
+            <h3 class="sr-only">Nilai perusahaan</h3>
+            <ul class="values" role="list" style="list-style:none;padding:0;margin-bottom:0">
+                @foreach ($companyValues as $val)
+                    @php $tone = in_array($val->color, ['gold', 'teal', 'navy']) ? $val->color : 'gold'; @endphp
+                    <li class="value value--{{ $tone }}">
+                        <div class="value__icon"><i data-lucide="{{ $val->icon ?: 'sparkles' }}" aria-hidden="true"></i></div>
+                        <h4 class="h3" style="font-size:1.2rem">{{ $val->title }}</h4>
+                        <p>{{ $val->description }}</p>
+                    </li>
+                @endforeach
+            </ul>
+        @endif
+    </div>
+</section>
+
+{{-- ============ Layanan ============ --}}
+<section id="services" class="section" aria-labelledby="services-title">
+    <div class="wrap">
+        <div class="section-head">
+            <h2 id="services-title" class="h2">Layanan dari ide sampai rilis</h2>
+            <p class="lead">Satu tim untuk seluruh siklus produk digital Anda. Pilih layanan untuk melihat apa saja yang kami kerjakan.</p>
+        </div>
+
+        @if ($services->isNotEmpty())
+            <div class="svc-list">
+                @foreach ($services as $service)
+                    <div class="svc">
+                        <button type="button" class="svc__tab" id="svc-tab-{{ $service->id }}"
+                                aria-expanded="{{ $loop->first ? 'true' : 'false' }}" aria-controls="svc-panel-{{ $service->id }}">
+                            <i class="svc__num" data-lucide="{{ $service->icon ?: 'monitor' }}" aria-hidden="true"></i>
+                            <span>{{ $service->title }}</span>
+                            <i class="svc__chev" data-lucide="chevron-right" aria-hidden="true"></i>
+                        </button>
+                        <div class="svc__panel" id="svc-panel-{{ $service->id }}" role="region" aria-labelledby="svc-tab-{{ $service->id }}" @unless($loop->first) hidden @endunless>
+                            <div class="svc__icon"><i data-lucide="{{ $service->icon ?: 'monitor' }}" aria-hidden="true"></i></div>
+                            <h3 class="h3">{{ $service->title }}</h3>
+                            <p>{{ $service->description }}</p>
+                            @if (!empty($service->benefits))
+                                <ul class="svc__benefits">
+                                    @foreach ($service->benefits as $benefit)
+                                        <li>{{ $benefit }}</li>
+                                    @endforeach
+                                </ul>
+                            @endif
+                            <a href="#contact" class="btn svc__cta" data-pick-service="{{ $service->title }}">Diskusikan layanan ini</a>
+                        </div>
                     </div>
-                </div>
+                @endforeach
+            </div>
+        @else
+            <p class="empty">Layanan sedang kami siapkan. Hubungi kami untuk diskusi kebutuhan Anda.</p>
+        @endif
+    </div>
+</section>
 
-                <div class="grid grid-cols-2 gap-4">
-                    @php
-                        $stats = [
-                            ['label' => 'Proyek Selesai', 'value' => $settings['stat_projects'] ?? '0'],
-                            ['label' => 'Klien Aktif', 'value' => $settings['stat_clients'] ?? '0'],
-                            ['label' => 'Tahun Pengalaman', 'value' => $settings['stat_years'] ?? '0'],
-                            ['label' => 'Kepuasan Klien', 'value' => $settings['stat_satisfaction'] ?? '0'],
-                        ];
-                    @endphp
+{{-- ============ Mengapa kami + statistik + sertifikat ============ --}}
+<section id="why" class="section section--paper" aria-labelledby="why-title">
+    <div class="wrap">
+        <div class="why">
+            <div>
+                <h2 id="why-title" class="h2">Mengapa memilih kami?</h2>
+                <p class="lead">Kami bukan sekadar vendor, melainkan partner teknologi Anda. Keahlian teknis kami selalu diukur dari dampaknya pada bisnis Anda.</p>
+                @if ($advantages->isNotEmpty())
+                    <ul class="checks">
+                        @foreach ($advantages as $item)
+                            <li><i data-lucide="check" aria-hidden="true"></i><span>{{ $item->text }}</span></li>
+                        @endforeach
+                    </ul>
+                @endif
+            </div>
+
+            @if (count($stats))
+                <dl class="stats" style="margin:0">
                     @foreach ($stats as $stat)
                         @php
-                            preg_match('/^(\d+)(.*)$/', trim($stat['value']), $m);
+                            preg_match('/^(\d+)(.*)$/u', trim($stat['value']), $m);
                             $numPart = $m[1] ?? null;
                             $suffixPart = $m[2] ?? '';
                         @endphp
-                        <div data-aos="zoom-in" data-aos-delay="{{ $loop->index * 100 }}" class="bg-white p-8 rounded-3xl border border-slate-200 shadow-sm text-center flex flex-col justify-center items-center hover:shadow-md hover:-translate-y-1 transition-all duration-300">
-                            @if ($numPart !== null)
-                                <div class="font-outfit text-4xl md:text-5xl font-bold text-brand-navy mb-2 stat-counter" data-target="{{ $numPart }}" data-suffix="{{ $suffixPart }}">0{{ $suffixPart }}</div>
-                            @else
-                                <div class="font-outfit text-4xl md:text-5xl font-bold text-brand-navy mb-2">{{ $stat['value'] }}</div>
-                            @endif
-                            <div class="text-slate-500 text-sm font-medium uppercase tracking-wider">{{ $stat['label'] }}</div>
+                        <div class="stat">
+                            <dt class="stat__label">{{ $stat['label'] }}</dt>
+                            <dd class="stat__num" style="margin:0" @if ($numPart !== null) data-count="{{ $numPart }}" data-suffix="{{ $suffixPart }}" @endif>{{ $stat['value'] }}</dd>
                         </div>
+                    @endforeach
+                </dl>
+            @endif
+        </div>
+
+        @if ($certifications->isNotEmpty())
+            <div class="certs">
+                <div class="certs__head">
+                    <div>
+                        <h3 class="h3">Sertifikat & penghargaan</h3>
+                        <p>Pengakuan atas kualitas, standar, dan kredibilitas kerja kami. Pilih untuk melihat lebih jelas.</p>
+                    </div>
+                </div>
+                <div class="cert-grid">
+                    @foreach ($certifications as $cert)
+                        @php
+                            $isAward = $cert->type === 'award';
+                            $certMeta = collect([$cert->issuer, $cert->year])->filter()->implode(', ');
+                        @endphp
+                        <button type="button" class="cert {{ $isAward ? 'cert--award' : '' }}"
+                                data-cert="{{ json_encode(['name' => $cert->name, 'type' => $isAward ? 'Penghargaan' : 'Sertifikat', 'meta' => $certMeta, 'image' => $cert->image_url]) }}">
+                            <span class="cert__img">
+                                @if ($cert->image_url)
+                                    <img src="{{ $cert->image_url }}" alt="" loading="lazy">
+                                @else
+                                    <i data-lucide="{{ $isAward ? 'trophy' : 'badge-check' }}" aria-hidden="true"></i>
+                                @endif
+                            </span>
+                            <span class="cert__body">
+                                <span class="cert__type"><i data-lucide="{{ $isAward ? 'trophy' : 'shield-check' }}" aria-hidden="true"></i>{{ $isAward ? 'Penghargaan' : 'Sertifikat' }}</span>
+                                <span class="cert__name">{{ $cert->name }}</span>
+                                @if ($certMeta)<span class="cert__meta">{{ $certMeta }}</span>@endif
+                            </span>
+                        </button>
                     @endforeach
                 </div>
             </div>
+        @endif
+    </div>
+</section>
 
-           {{-- Sertifikat & Penghargaan --}}
-     @if ($certifications->isNotEmpty())
-    <div class="mt-20 pt-16 border-t border-slate-200">
-        <div class="text-center max-w-xl mx-auto mb-12">
-            
-            <h3 data-aos="fade-up" data-aos-delay="50" class="font-outfit text-2xl md:text-3xl font-bold text-brand-navy mb-2">Sertifikat & Penghargaan</h3>
-            <p data-aos="fade-up" data-aos-delay="100" class="text-slate-600">Pengakuan atas kualitas, standar, dan kredibilitas kerja kami dari berbagai lembaga dan penyelenggara.</p>
+{{-- ============ Proses kerja ============ --}}
+<section id="process" class="section section--ink" aria-labelledby="process-title">
+    <div class="wrap">
+        <div class="section-head">
+            <h2 id="process-title" class="h2">Lima tahap, satu benang merah</h2>
+            <p class="lead">Metodologi terstruktur yang menjaga kualitas, ketepatan waktu, dan kesesuaian dengan kebutuhan bisnis Anda.</p>
+        </div>
+        <ol class="process">
+            <li class="process__thread" aria-hidden="true"></li>
+            @foreach ($steps as $step)
+                <li class="step">
+                    <span class="step__dot">{{ $loop->iteration }}</span>
+                    <h3 class="h3">{{ $step['title'] }}</h3>
+                    <p>{{ $step['desc'] }}</p>
+                </li>
+            @endforeach
+        </ol>
+    </div>
+</section>
+
+{{-- ============ Portofolio ============ --}}
+<section id="portfolio" class="section" aria-labelledby="portfolio-title">
+    <div class="wrap">
+        <div class="section-head">
+            <h2 id="portfolio-title" class="h2">Karya yang sudah berjalan</h2>
+            <p class="lead">Beberapa produk yang kami bangun bersama klien. Pilih sebuah proyek untuk membaca ceritanya.</p>
         </div>
 
-        <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-6">
-            @foreach ($certifications as $cert)
+        @if ($categories->count() > 1)
+            <div class="filters" role="group" aria-label="Saring berdasarkan kategori">
+                <button type="button" class="chip" data-filter="*" aria-pressed="true">Semua<span class="chip__count">{{ $portfolios->count() }}</span></button>
+                @foreach ($categories as $cat => $n)
+                    <button type="button" class="chip" data-filter="{{ $cat }}" aria-pressed="false">{{ $cat }}<span class="chip__count">{{ $n }}</span></button>
+                @endforeach
+            </div>
+            <p id="works-status" class="sr-only" aria-live="polite"></p>
+        @endif
+
+        <ul class="works" role="list" style="list-style:none;padding:0;margin:0">
+            @forelse ($portfolios as $project)
+                <li class="work" data-cat="{{ $project->category }}" style="view-transition-name: work-{{ $project->id }}">
+                    <button type="button" class="work__btn"
+                            data-work="{{ json_encode([
+                                'title' => $project->title,
+                                'category' => $project->category,
+                                'client' => $project->client_name,
+                                'description' => $project->description,
+                                'tags' => $project->tags ?? [],
+                                'image' => $project->image_url,
+                                'url' => $project->project_url,
+                            ]) }}">
+                        <span class="work__img">
+                            @if ($project->image_url)
+                                <img src="{{ $project->image_url }}" alt="" loading="lazy">
+                            @else
+                                <span class="work__ph"><i data-lucide="layout-template" aria-hidden="true"></i></span>
+                            @endif
+                            <span class="work__open" aria-hidden="true"><i data-lucide="plus"></i></span>
+                        </span>
+                        <span class="work__meta">
+                            @if ($project->category)<span class="work__cat">{{ $project->category }}</span>@endif
+                            <span class="work__title">{{ $project->title }}</span>
+                            @if ($project->client_name)<span class="work__client">untuk {{ $project->client_name }}</span>@endif
+                        </span>
+                    </button>
+                    @if (!empty($project->tags))
+                        <ul class="tags">
+                            @foreach ($project->tags as $tag)
+                                <li>{{ $tag }}</li>
+                            @endforeach
+                        </ul>
+                    @endif
+                </li>
+            @empty
+                <li class="works__empty empty">Portofolio sedang kami kurasi. Minta studi kasus lewat formulir kontak.</li>
+            @endforelse
+        </ul>
+    </div>
+</section>
+
+{{-- ============ Tim ============ --}}
+@if ($team->isNotEmpty())
+<section id="team" class="section section--paper" aria-labelledby="team-title">
+    <div class="wrap">
+        <div class="section-head">
+            <h2 id="team-title" class="h2">Orang-orang di balik kode</h2>
+            <p class="lead">Pakar teknologi dan bisnis yang menjaga setiap proyek tetap tepat arah.</p>
+        </div>
+        <div class="team">
+            @foreach ($team as $member)
                 @php
-                    $isAward = $cert->type === 'award';
-                    $accent = $isAward ? 'brand-gold' : 'brand-teal';
+                    $initials = collect(preg_split('/\s+/', trim($member->name)))->filter()->take(2)->map(fn ($w) => mb_strtoupper(mb_substr($w, 0, 1)))->implode('');
                 @endphp
-                <div data-aos="fade-up" data-aos-delay="{{ ($loop->index % 4) * 80 }}"
-                     class="group rounded-3xl overflow-hidden bg-white border border-slate-200 shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-300">
-
-                    {{-- gambar full, konsisten kayak portfolio --}}
-                    <div class="aspect-[4/3] overflow-hidden relative bg-slate-100">
-                        @if ($cert->image_url)
-                            <img src="{{ $cert->image_url }}" alt="{{ $cert->name }}" class="w-full h-full object-cover transform group-hover:scale-105 transition-transform duration-700">
+                <figure class="member">
+                    <div class="member__photo">
+                        @if ($member->photo_url)
+                            <img src="{{ $member->photo_url }}" alt="Foto {{ $member->name }}" loading="lazy">
                         @else
-                            <div class="w-full h-full flex items-center justify-center bg-{{ $accent }}/5">
-                                <i data-lucide="{{ $isAward ? 'trophy' : 'badge-check' }}" class="w-10 h-10 text-{{ $accent }}"></i>
-                            </div>
-                        @endif
-
-                        {{-- badge tipe, melayang di atas gambar --}}
-                        <div class="absolute top-3 left-3 z-10">
-                            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-semibold uppercase tracking-wide bg-white/90 backdrop-blur-sm
-                                {{ $isAward ? 'text-brand-gold' : 'text-brand-teal' }}">
-                                <i data-lucide="{{ $isAward ? 'trophy' : 'shield-check' }}" class="w-3 h-3"></i>
-                                {{ $isAward ? 'Award' : 'Sertifikat' }}
-                            </span>
-                        </div>
-                    </div>
-
-                    <div class="p-5">
-                        <h4 class="font-outfit text-sm font-semibold text-brand-navy leading-snug mb-1.5">
-                            {{ $cert->name }}
-                        </h4>
-                        @if ($cert->issuer || $cert->year)
-                            <p class="text-xs text-slate-500 flex items-center gap-1">
-                                {{ collect([$cert->issuer, $cert->year])->filter()->implode(' · ') }}
-                            </p>
+                            <span class="member__initials" aria-hidden="true">{{ $initials }}</span>
                         @endif
                     </div>
-                </div>
+                    <figcaption>
+                        <h3 class="h3">{{ $member->name }}</h3>
+                        <div class="member__role">{{ $member->role }}</div>
+                        @if ($member->description)<p>{{ $member->description }}</p>@endif
+                    </figcaption>
+                </figure>
             @endforeach
         </div>
     </div>
+</section>
 @endif
-        </div>
-    </section>
 
-    {{-- 8. Proses Kerja --}}
-    <section class="py-24 relative overflow-hidden bg-white">
-        <div class="max-w-7xl mx-auto px-6 lg:px-8">
-            <div class="text-center max-w-2xl mx-auto mb-16" data-aos="fade-up">
-                <h2 class="font-outfit text-3xl md:text-4xl font-bold text-brand-navy mb-4">Proses Kerja Kami</h2>
-                <p class="text-slate-600">Metodologi terstruktur yang menjamin kualitas, ketepatan waktu, dan kesesuaian dengan kebutuhan bisnis Anda.</p>
-            </div>
-
-            <div class="relative">
-                <div data-aos="fade" class="process-line hidden md:block absolute left-0 w-full h-0.5 bg-gradient-to-r from-brand-navy via-brand-teal to-brand-gold" style="top:50%;margin-top:-1px;"></div>
-                <div class="grid md:grid-cols-5 gap-8">
-                    @foreach ([
-                        ['title' => 'Discovery', 'desc' => 'Analisis kebutuhan & konsultasi', 'step' => '01'],
-                        ['title' => 'Design', 'desc' => 'Wireframing & UI/UX Design', 'step' => '02'],
-                        ['title' => 'Development', 'desc' => 'Coding & Integrasi Sistem', 'step' => '03'],
-                        ['title' => 'Testing', 'desc' => 'QA, Security & UAT', 'step' => '04'],
-                        ['title' => 'Launch', 'desc' => 'Deployment & Maintenance', 'step' => '05'],
-                    ] as $step)
-                        <div data-aos="zoom-in" data-aos-delay="{{ $loop->index * 120 }}" class="relative z-10 flex flex-col items-center text-center group">
-                            <div class="w-16 h-16 rounded-full bg-white border-2 border-brand-navy shadow-sm flex items-center justify-center font-outfit text-xl font-bold text-brand-navy mb-6 transition-all duration-300 group-hover:bg-brand-navy group-hover:text-white group-hover:scale-110">
-                                {{ $step['step'] }}
-                            </div>
-                            <h3 class="font-outfit text-lg font-semibold text-brand-navy mb-2">{{ $step['title'] }}</h3>
-                            <p class="text-sm text-slate-600">{{ $step['desc'] }}</p>
-                        </div>
-                    @endforeach
-                </div>
-            </div>
-        </div>
-    </section>
-
-    {{-- 9. Tim (dinamis dari DB) --}}
-    <section class="py-24 bg-slate-50 relative border-t border-slate-200">
-        <div class="max-w-7xl mx-auto px-6 lg:px-8">
-            <div class="text-center max-w-2xl mx-auto mb-16" data-aos="fade-up">
-                <h2 class="font-outfit text-3xl md:text-4xl font-bold text-brand-navy mb-4">Tim Kepemimpinan</h2>
-                <p class="text-slate-600">Pakar teknologi dan bisnis yang mendedikasikan diri untuk kesuksesan digital Anda.</p>
-            </div>
-
-            <div class="grid md:grid-cols-3 gap-8">
-                @forelse ($team as $member)
-                    <div data-aos="fade-up" data-aos-delay="{{ ($loop->index % 3) * 100 }}" class="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm group hover:border-brand-gold/50 hover:shadow-md hover:-translate-y-1 transition-all duration-300 text-center">
-                        <div class="w-24 h-24 mx-auto rounded-full overflow-hidden mb-4 border-2 border-slate-200 group-hover:border-brand-gold group-hover:scale-105 transition-all duration-300 bg-slate-100">
-                            @if ($member->photo_url)
-                                <img src="{{ $member->photo_url }}" alt="{{ $member->name }}" class="w-full h-full object-cover">
-                            @endif
-                        </div>
-                        <h3 class="font-outfit text-xl font-semibold text-brand-navy mb-1">{{ $member->name }}</h3>
-                        <div class="text-brand-teal text-sm font-medium mb-3">{{ $member->role }}</div>
-                        <p class="text-slate-600 text-sm">{{ $member->description }}</p>
-                    </div>
-                @empty
-                    <p class="text-slate-500 col-span-3 text-center">Belum ada anggota tim yang ditambahkan.</p>
-                @endforelse
-            </div>
-        </div>
-    </section>
-
-    {{-- 7. Portofolio (dinamis dari DB) --}}
-    <section id="portfolio" class="py-24 bg-white border-t border-slate-200">
-        <div class="max-w-7xl mx-auto px-6 lg:px-8">
-            <div class="flex justify-between items-end mb-12" data-aos="fade-up">
-                <div class="max-w-2xl">
-                    <h2 class="font-outfit text-3xl md:text-4xl font-bold text-brand-navy mb-4">Portofolio Pilihan</h2>
-                            <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] bg-brand-teal/80 rounded-full blur-[120px] pointer-events-none animate-float"></div>
-
-                    <p class="text-slate-600">Beberapa karya terbaik kami yang telah membantu klien memenangkan persaingan digital.</p>
-                </div>
-            </div>
-
-            <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
-                @forelse ($portfolios as $project)
-                    <div data-aos="fade-up" data-aos-delay="{{ ($loop->index % 3) * 100 }}" class="group rounded-3xl overflow-hidden bg-white border border-slate-200 shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-300">
-                        <div class="aspect-[4/3] overflow-hidden relative bg-slate-100">
-                            @if ($project->image_url)
-                                <img src="{{ $project->image_url }}" alt="{{ $project->title }}" class="w-full h-full object-cover transform group-hover:scale-105 transition-transform duration-700">
-                            @endif
-                        </div>
-                        <div class="p-6">
-                            <div class="text-xs font-medium text-brand-teal mb-2 uppercase tracking-wider">{{ $project->category }}</div>
-                            <h3 class="font-outfit text-xl font-semibold text-brand-navy mb-1">{{ $project->title }}</h3>
-                            @if ($project->client_name)
-                                <p class="text-xs text-slate-500 mb-4">Klien: {{ $project->client_name }}</p>
-                            @else
-                                <div class="mb-4"></div>
-                            @endif
-                            @if (!empty($project->tags))
-                                <div class="flex flex-wrap gap-2">
-                                    @foreach ($project->tags as $tag)
-                                        <span class="px-3 py-1 rounded-full bg-slate-100 text-xs text-slate-600 border border-slate-200">{{ $tag }}</span>
-                                    @endforeach
-                                </div>
-                            @endif
-                        </div>
-                    </div>
-                @empty
-                    <p class="text-slate-500 col-span-3 text-center">Belum ada portofolio yang ditambahkan.</p>
-                @endforelse
-            </div>
-        </div>
-    </section>
-
-   {{-- Partner / Klien --}}
-   @if ($partners->isNotEmpty())
-    <section class="py-20 border-t border-slate-200 bg-slate-50 overflow-hidden">
-        <div class="max-w-7xl mx-auto px-6 lg:px-8">
-            <div class="text-center max-w-2xl mx-auto mb-12" data-aos="fade-up">
-                <h2 class="font-outfit text-3xl md:text-4xl font-bold text-brand-gold mb-4">Partner & Klien Kami</h2>
-                <p class="text-slate-600">Dipercaya oleh berbagai perusahaan lintas industri untuk mewujudkan transformasi digital mereka.</p>
-            </div>
-        </div>
-
-        {{-- Logo bergerak otomatis (marquee), loop mulus tanpa henti dan tanpa terlihat reset --}}
-        <div class="marquee-wrap relative w-full">
-            <div class="pointer-events-none absolute inset-y-0 left-0 w-16 md:w-32 bg-gradient-to-r from-slate-50 to-transparent z-10"></div>
-            <div class="pointer-events-none absolute inset-y-0 right-0 w-16 md:w-32 bg-gradient-to-l from-slate-50 to-transparent z-10"></div>
-
-            <div class="marquee-track flex items-center gap-6 w-max">
-                @foreach ($partners->concat($partners)->concat($partners) as $partner)
-                    @php
-                        $logoEl = '<img src="' . e($partner->logo_url) . '" alt="' . e($partner->name) . '" class="max-h-full max-w-full w-auto h-auto object-contain mx-auto transition-transform duration-300 group-hover:scale-110">';
-                    @endphp
+{{-- ============ Partner & klien ============ --}}
+@if ($partners->isNotEmpty())
+@php
+    $repeat = max(1, (int) ceil(8 / $partners->count()));
+    $group = collect(range(1, $repeat))->flatMap(fn () => $partners);
+@endphp
+<section id="partners" class="section" aria-labelledby="partners-title" style="padding-top:0">
+    <div class="wrap">
+        <h2 id="partners-title" class="h3" style="margin-bottom:1.75rem;color:var(--muted);font-weight:600;font-family:var(--f-body);font-size:1.05rem">Dipercaya oleh perusahaan lintas industri</h2>
+    </div>
+    <div class="marquee" style="--dur: {{ max(24, $group->count() * 4) }}s">
+        <div class="marquee__track">
+            @foreach ([false, true] as $isClone)
+                @foreach ($group as $i => $partner)
+                    @php $hidden = $isClone || $i >= $partners->count(); @endphp
                     @if ($partner->website_url)
-                        <a href="{{ $partner->website_url }}" target="_blank" rel="noopener" class="group shrink-0 w-44 h-24 bg-white border border-slate-200 hover:border-brand-gold/50 hover:shadow-lg hover:shadow-brand-teal/10 hover:-translate-y-1 rounded-2xl p-3 flex items-center justify-center transition-all">
-                            @if ($partner->logo_url)
-                                {!! $logoEl !!}
-                            @else
-                                <span class="text-slate-600 text-sm font-medium text-center">{{ $partner->name }}</span>
-                            @endif
-                        </a>
+                        <a href="{{ $partner->website_url }}" target="_blank" rel="noopener" class="logo-tile" @if ($hidden) aria-hidden="true" tabindex="-1" @endif title="{{ $partner->name }}">
                     @else
-                        <div class="group shrink-0 w-44 h-24 bg-white border border-slate-200 hover:border-brand-navy/50 hover:shadow-lg hover:shadow-brand-gold/100 hover:-translate-y-1 rounded-2xl p-3 flex items-center justify-center transition-all">
-                            @if ($partner->logo_url)
-                                {!! $logoEl !!}
-                            @else
-                                <span class="text-slate-600 text-sm font-medium text-center">{{ $partner->name }}</span>
-                            @endif
-                        </div>
+                        <div class="logo-tile" @if ($hidden) aria-hidden="true" @endif title="{{ $partner->name }}">
                     @endif
+                        @if ($partner->logo_url)
+                            <img src="{{ $partner->logo_url }}" alt="{{ $partner->name }}" loading="lazy">
+                        @else
+                            {{ $partner->name }}
+                        @endif
+                    @if ($partner->website_url)</a>@else</div>@endif
                 @endforeach
-            </div>
+            @endforeach
         </div>
-    </section>
+    </div>
+</section>
 @endif
 
-    {{-- 11. Kontak --}}
-    <section id="contact" class="py-24 relative overflow-hidden bg-white">
-        <div class="absolute inset-0 bg-brand-teal/5"></div>
-        <div class="max-w-7xl mx-auto px-6 lg:px-8 relative z-10">
-            <div class="bg-brand-navy rounded-[3rem] p-8 md:p-16 shadow-2xl overflow-hidden relative" data-aos="zoom-in">
-                <div class="absolute top-0 right-0 w-[600px] h-[600px] bg-brand-gold/10 rounded-full blur-[100px] pointer-events-none animate-float"></div>
+{{-- ============ Kontak ============ --}}
+<section id="contact" class="section section--ink" aria-labelledby="contact-title">
+    <div class="wrap contact">
+        <div>
+            <h2 id="contact-title" class="h2">Mari bangun sesuatu yang luar biasa bersama</h2>
+            <p class="lead">Punya ide proyek atau butuh konsultasi teknis? Ceritakan kebutuhan Anda dan tim kami akan membalas dalam satu hari kerja.</p>
 
-                <div class="grid lg:grid-cols-2 gap-16">
-                    <div data-aos="fade-right">
-                        <h2 class="font-outfit text-3xl md:text-5xl font-bold text-white mb-6">Mari Bangun Sesuatu yang Luar Biasa Bersama.</h2>
-                        <p class="text-slate-300 mb-10 max-w-md">
-                            Punya ide proyek atau butuh konsultasi teknis? Hubungi kami sekarang dan tim kami akan segera merespons Anda.
-                        </p>
+            <ul class="channels">
+                @if (!empty($settings['contact_email']))
+                    <li class="channel">
+                        <span class="channel__icon"><i data-lucide="mail" aria-hidden="true"></i></span>
+                        <span><span class="channel__label">Email</span><br><a class="channel__value" href="mailto:{{ $settings['contact_email'] }}">{{ $settings['contact_email'] }}</a></span>
+                        <button type="button" class="copy" data-copy="{{ $settings['contact_email'] }}" aria-label="Salin alamat email"><i data-lucide="copy" aria-hidden="true"></i><span class="copy__label">Salin</span></button>
+                    </li>
+                @endif
+                @if (!empty($settings['contact_phone']))
+                    <li class="channel">
+                        <span class="channel__icon"><i data-lucide="phone" aria-hidden="true"></i></span>
+                        <span><span class="channel__label">Telepon</span><br><a class="channel__value" href="tel:{{ preg_replace('/[^\d+]/', '', $settings['contact_phone']) }}">{{ $settings['contact_phone'] }}</a></span>
+                        <button type="button" class="copy" data-copy="{{ $settings['contact_phone'] }}" aria-label="Salin nomor telepon"><i data-lucide="copy" aria-hidden="true"></i><span class="copy__label">Salin</span></button>
+                    </li>
+                @endif
+                @if (!empty($settings['contact_address']))
+                    <li class="channel">
+                        <span class="channel__icon"><i data-lucide="map-pin" aria-hidden="true"></i></span>
+                        <span><span class="channel__label">Kantor pusat</span><br><span class="channel__value">{!! nl2br(e($settings['contact_address'])) !!}</span></span>
+                        <a class="copy" href="https://www.google.com/maps/search/?api=1&query={{ urlencode(str_replace("\n", ' ', $settings['contact_address'])) }}" target="_blank" rel="noopener"><i data-lucide="map" aria-hidden="true"></i><span class="copy__label">Peta</span></a>
+                    </li>
+                @endif
+                @if ($website)
+                    <li class="channel">
+                        <span class="channel__icon"><i data-lucide="globe" aria-hidden="true"></i></span>
+                        <span><span class="channel__label">Website</span><br><a class="channel__value" href="{{ $website }}" target="_blank" rel="noopener">{{ $websiteLabel }}</a></span>
+                        <span></span>
+                    </li>
+                @endif
+            </ul>
 
-                        <div class="space-y-6">
-                            <div class="flex items-start gap-4">
-                                <div class="w-12 h-12 rounded-full bg-white/10 flex items-center justify-center shrink-0">
-                                    <i data-lucide="map-pin" class="w-5 h-5 text-brand-gold"></i>
-                                </div>
-                                <div>
-                                    <h4 class="font-medium text-white mb-1">Kantor Pusat</h4>
-                                    <p class="text-sm text-slate-300">{!! nl2br(e($settings['contact_address'] ?? '')) !!}</p>
-                                </div>
-                            </div>
-                            <div class="flex items-center gap-4">
-                                <div class="w-12 h-12 rounded-full bg-white/10 flex items-center justify-center shrink-0">
-                                    <i data-lucide="mail" class="w-5 h-5 text-brand-gold"></i>
-                                </div>
-                                <div>
-                                    <h4 class="font-medium text-white mb-1">Email</h4>
-                                    <a href="mailto:{{ $settings['contact_email'] ?? '' }}" class="text-sm text-slate-300 hover:text-brand-gold transition-colors">{{ $settings['contact_email'] ?? '' }}</a>
-                                </div>
-                            </div>
-                            <div class="flex items-center gap-4">
-                                <div class="w-12 h-12 rounded-full bg-white/10 flex items-center justify-center shrink-0">
-                                    <i data-lucide="phone" class="w-5 h-5 text-brand-gold"></i>
-                                </div>
-                                <div>
-                                    <h4 class="font-medium text-white mb-1">Telepon</h4>
-                                    <a href="tel:{{ $settings['contact_phone'] ?? '' }}" class="text-sm text-slate-300 hover:text-brand-gold transition-colors">{{ $settings['contact_phone'] ?? '' }}</a>
-                                </div>
-                            </div>
-                            @if (!empty($settings['contact_website']))
-                                <div class="flex items-center gap-4">
-                                    <div class="w-12 h-12 rounded-full bg-white/10 flex items-center justify-center shrink-0">
-                                        <i data-lucide="globe" class="w-5 h-5 text-brand-gold"></i>
-                                    </div>
-                                    <div>
-                                        <h4 class="font-medium text-white mb-1">Website</h4>
-                                        <a href="{{ $settings['contact_website'] }}" target="_blank" rel="noopener" class="text-sm text-slate-300 hover:text-brand-gold transition-colors">{{ preg_replace('#^https?://#', '', $settings['contact_website']) }}</a>
-                                    </div>
-                                </div>
-                            @endif
-                        </div>
+            @if ($website)
+                <div class="qr">
+                    <img src="https://api.qrserver.com/v1/create-qr-code/?size=160x160&margin=4&color=0e1a36&bgcolor=ffffff&data={{ urlencode($website) }}"
+                         alt="Kode QR menuju {{ $websiteLabel }}" width="76" height="76" loading="lazy">
+                    <div><strong>Buka di ponsel</strong><span>Pindai kode ini dengan kamera untuk membuka website kami.</span></div>
+                </div>
+            @endif
+        </div>
 
-                        @if (!empty($settings['contact_website']))
-                            <div class="mt-8 inline-flex items-center gap-4 bg-white/10 border border-white/10 rounded-2xl p-4">
-                                <img src="https://api.qrserver.com/v1/create-qr-code/?size=100x100&margin=8&color=203e7a&bgcolor=ffffff&data={{ urlencode($settings['contact_website']) }}"
-                                     alt="QR Code {{ $settings['company_name'] ?? 'PT Main Epic Global' }}"
-                                     width="80" height="80" class="rounded-lg bg-white p-1">
-                                <div>
-                                    <p class="text-sm text-white font-medium mb-0.5">Scan untuk kunjungi website</p>
-                                    <p class="text-xs text-slate-300">Arahkan kamera ponsel Anda ke QR code ini</p>
-                                </div>
-                            </div>
-                        @endif
-                    </div>
+        <form id="contact-form" class="form" method="POST" action="{{ route('contact.store') }}#contact" novalidate>
+            @csrf
+            <p class="form__title">Ceritakan proyek Anda</p>
 
-                    <div data-aos="fade-left" class="bg-white p-8 rounded-3xl shadow-xl relative z-10">
-                        @if (session('success'))
-                            <div class="mb-4 p-4 rounded-xl bg-brand-teal/10 border border-brand-teal/30 text-brand-navy text-sm">
-                                {{ session('success') }}
-                            </div>
-                        @endif
+            @if (session('success'))
+                <div class="notice" role="status" data-scroll-here><i data-lucide="check-circle-2" aria-hidden="true"></i><span>{{ session('success') }}</span></div>
+            @elseif ($errors->any())
+                <div class="notice" role="alert" data-scroll-here style="background:#fdf3f1;color:#8f2a17;border-color:#c2412d"><i data-lucide="alert-circle" aria-hidden="true"></i><span>Periksa kembali isian yang ditandai, lalu kirim ulang.</span></div>
+            @endif
 
-                        <form class="space-y-4" method="POST" action="{{ route('contact.store') }}">
-                            @csrf
-                            <div>
-                                <label class="block text-sm font-medium text-slate-600 mb-1.5">Nama Lengkap</label>
-                                <input type="text" name="name" value="{{ old('name') }}" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-slate-900 focus:outline-none focus:border-brand-gold focus:ring-1 focus:ring-brand-gold transition-all" placeholder="John Doe">
-                                @error('name') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
-                            </div>
-                            <div>
-                                <label class="block text-sm font-medium text-slate-600 mb-1.5">Email</label>
-                                <input type="email" name="email" value="{{ old('email') }}" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-slate-900 focus:outline-none focus:border-brand-gold focus:ring-1 focus:ring-brand-gold transition-all" placeholder="john@company.com">
-                                @error('email') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
-                            </div>
-                            <div>
-                                <label class="block text-sm font-medium text-slate-600 mb-1.5">Kebutuhan Proyek</label>
-                                <select name="service_needed" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-slate-900 focus:outline-none focus:border-brand-gold focus:ring-1 focus:ring-brand-gold transition-all appearance-none">
-                                    <option value="">Pilih Layanan</option>
-                                    <option value="web">Web Development</option>
-                                    <option value="mobile">Mobile App</option>
-                                    <option value="design">UI/UX Design</option>
-                                    <option value="other">Lainnya</option>
-                                </select>
-                            </div>
-                            <div>
-                                <label class="block text-sm font-medium text-slate-600 mb-1.5">Pesan</label>
-                                <textarea name="message" rows="4" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-slate-900 focus:outline-none focus:border-brand-gold focus:ring-1 focus:ring-brand-gold transition-all" placeholder="Ceritakan detail proyek Anda...">{{ old('message') }}</textarea>
-                                @error('message') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
-                            </div>
-                            <button type="submit" class="btn-lift w-full py-4 rounded-xl bg-brand-gold hover:bg-brand-navy text-white font-semibold transition-all mt-4 flex items-center justify-center gap-2">
-                                Kirim Pesan <i data-lucide="message-square" class="w-4 h-4"></i>
-                            </button>
-                        </form>
-                    </div>
+            <div class="form__grid">
+                <div class="field">
+                    <input id="f-name" class="field__input" type="text" name="name" value="{{ old('name') }}" placeholder="Nama Anda" autocomplete="name" required maxlength="255"
+                           @error('name') aria-invalid="true" aria-describedby="e-name" @enderror>
+                    <label class="field__label" for="f-name">Nama lengkap</label>
+                    @error('name')<p class="field__error" id="e-name">{{ $message }}</p>@enderror
+                </div>
+                <div class="field">
+                    <input id="f-email" class="field__input" type="email" name="email" value="{{ old('email') }}" placeholder="nama@perusahaan.com" autocomplete="email" required maxlength="255"
+                           @error('email') aria-invalid="true" aria-describedby="e-email" @enderror>
+                    <label class="field__label" for="f-email">Email</label>
+                    @error('email')<p class="field__error" id="e-email">{{ $message }}</p>@enderror
+                </div>
+                <div class="field full">
+                    <select id="f-service" class="field__input" name="service_needed">
+                        <option value="">Belum yakin, ingin konsultasi dulu</option>
+                        @foreach ($services as $service)
+                            <option value="{{ Str::limit($service->title, 100, '') }}" @selected(old('service_needed') === Str::limit($service->title, 100, ''))>{{ $service->title }}</option>
+                        @endforeach
+                        <option value="Lainnya" @selected(old('service_needed') === 'Lainnya')>Lainnya</option>
+                    </select>
+                    <label class="field__label" for="f-service">Kebutuhan proyek</label>
+                </div>
+                <div class="field full">
+                    <textarea id="f-message" class="field__input" name="message" rows="5" placeholder="Apa yang ingin Anda bangun, untuk siapa, dan kapan targetnya?" required maxlength="5000"
+                              @error('message') aria-invalid="true" aria-describedby="e-message" @enderror>{{ old('message') }}</textarea>
+                    <label class="field__label" for="f-message">Pesan</label>
+                    <span class="field__count" id="f-message-count" aria-hidden="true"></span>
+                    @error('message')<p class="field__error" id="e-message">{{ $message }}</p>@enderror
                 </div>
             </div>
-        </div>
-    </section>
 
-   {{-- Footer --}}
-    <footer class="bg-brand-gold pt-16 pb-8 ">
-        <div class="max-w-7xl mx-auto px-6 lg:px-8">
-            <div class="grid md:grid-cols-4 gap-12 mb-12">
-                <div class="md:col-span-2">
-                    <div class="flex items-center gap-3 mb-6">
-                        <div class="bg- p-1.5">
-                            <img src="{{ asset('storage/logo.png') }}" alt="{{ $settings['company_name'] ?? 'PT Main Epic Global' }}" class="h-24 w-auto">
-                        </div>
-                        <span class="font-outfit font-bold text-xl tracking-wide text-Black">{{ $settings['company_name'] ?? 'PT Main Epic Global' }}</span>
-                    </div>
-                    <p class="text-slate-900/70 text-sm max-w-sm mb-6">
-                        Mitra teknologi terpercaya untuk mentransformasi ide menjadi solusi digital berkualitas tinggi yang mendorong pertumbuhan bisnis masa depan.
-                    </p>
-                    <div class="flex gap-4">
-                        @php
-                            $socials = [
-                                'facebook' => $settings['social_facebook'] ?? '#',
-                                'twitter' => $settings['social_twitter'] ?? '#',
-                                'linkedin' => $settings['social_linkedin'] ?? '#',
-                                'instagram' => $settings['social_instagram'] ?? '#',
-                            ];
-                            $socialIcons = [
-                                'facebook' => '<path d="M18 2h-3a5 5 0 00-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 011-1h3z"/>',
-                                'twitter' => '<path d="M18.24 2.5h3.3l-7.2 8.23L23 21.5h-6.63l-5.2-6.8-5.94 6.8H1.9l7.7-8.8L1.3 2.5h6.8l4.7 6.22 5.44-6.22zm-1.16 17h1.83L6.98 4.4H5.02l12.06 15.1z"/>',
-                                'linkedin' => '<path d="M4.98 3.5a2.5 2.5 0 11-.02 5.001A2.5 2.5 0 014.98 3.5zM3 9h4v12H3zM10 9h3.8v1.7h.05c.53-.95 1.83-1.95 3.77-1.95 4.03 0 4.78 2.55 4.78 5.86V21h-4v-5.6c0-1.34-.02-3.06-1.87-3.06-1.87 0-2.16 1.46-2.16 2.96V21h-4z"/>',
-                                'instagram' => '<path d="M12 2c2.7 0 3.06.01 4.12.06 1.06.05 1.79.22 2.43.47.66.26 1.21.6 1.76 1.15.55.55.9 1.1 1.15 1.76.25.64.42 1.37.47 2.43C21.99 8.94 22 9.3 22 12s-.01 3.06-.06 4.12c-.05 1.06-.22 1.79-.47 2.43-.26.66-.6 1.21-1.15 1.76-.55.55-1.1.9-1.76 1.15-.64.25-1.37.42-2.43.47C15.06 21.99 14.7 22 12 22s-3.06-.01-4.12-.06c-1.06-.05-1.79-.22-2.43-.47a4.9 4.9 0 01-1.76-1.15 4.9 4.9 0 01-1.15-1.76c-.25-.64-.42-1.37-.47-2.43C2.01 15.06 2 14.7 2 12s.01-3.06.06-4.12c.05-1.06.22-1.79.47-2.43.26-.66.6-1.21 1.15-1.76A4.9 4.9 0 015.44 2.53c.64-.25 1.37-.42 2.43-.47C8.94 2.01 9.3 2 12 2zm0 1.8c-2.67 0-2.99.01-4.04.06-.87.04-1.34.18-1.65.3-.42.16-.71.35-1.02.66-.31.31-.5.6-.66 1.02-.12.31-.26.78-.3 1.65-.05 1.05-.06 1.37-.06 4.04s.01 2.99.06 4.04c.04.87.18 1.34.3 1.65.16.42.35.71.66 1.02.31.31.6.5 1.02.66.31.12.78.26 1.65.3 1.05.05 1.37.06 4.04.06s2.99-.01 4.04-.06c.87-.04 1.34-.18 1.65-.3.42-.16.71-.35 1.02-.66.31-.31.5-.6.66-1.02.12-.31.26-.78.3-1.65.05-1.05.06-1.37.06-4.04s-.01-2.99-.06-4.04c-.04-.87-.18-1.34-.3-1.65a2.7 2.7 0 00-.66-1.02 2.7 2.7 0 00-1.02-.66c-.31-.12-.78-.26-1.65-.3-1.05-.05-1.37-.06-4.04-.06zm0 3.5a4.7 4.7 0 110 9.4 4.7 4.7 0 010-9.4zm0 1.8a2.9 2.9 0 100 5.8 2.9 2.9 0 000-5.8zm5.9-1.98a1.1 1.1 0 11-2.2 0 1.1 1.1 0 012.2 0z"/>',
-                            ];
-                        @endphp
-                        @foreach ($socials as $name => $url)
-                            <a href="{{ $url }}" class="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center text-slate-900 hover:bg-brand-navy hover:text-white transition-all">
-                                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
-                                    {!! $socialIcons[$name] !!}
-                                </svg>
+            <div class="form__foot">
+                <button type="submit" class="btn btn--ink btn--block"><span class="btn__label">Kirim pesan</span></button>
+                <p class="form__note">Gratis dan tanpa komitmen. Data Anda hanya dipakai untuk membalas pesan ini.</p>
+            </div>
+        </form>
+    </div>
+</section>
+
+</main>
+
+{{-- ============ Footer ============ --}}
+<div class="band" aria-hidden="true"></div>
+<footer class="footer">
+    <div class="wrap">
+        <div class="footer__grid">
+            <div class="footer__about">
+                <a href="{{ route('home') }}" class="brand" aria-label="{{ $companyName }}">
+                    <img class="brand__logo" src="{{ $logoUrl }}" alt="" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'brand__mark',textContent:'{{ $monogram }}'}))">
+                    <span class="brand__name">{{ $companyName }}</span>
+                </a>
+                <p>Mitra teknologi yang mengubah ide menjadi produk digital berkualitas, dari Indonesia untuk bisnis di mana saja.</p>
+                @if ($socials->isNotEmpty())
+                    <div class="socials">
+                        @foreach ($socials as $s)
+                            <a href="{{ $s['url'] }}" target="_blank" rel="noopener" aria-label="{{ $companyName }} di {{ $s['label'] }}">
+                                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">{!! $s['path'] !!}</svg>
                             </a>
                         @endforeach
                     </div>
-                </div>
-
-                <div>
-                    <h4 class="font-outfit semi-bold text-white mb-6">Perusahaan</h4>
-                    <ul class="space-y-3">
-                        @foreach (['Tentang Kami', 'Layanan', 'Portofolio', 'Karir', 'Kontak'] as $item)
-                            <li><a href="#" class="text-slate-900/90 text-sm font-medium hover:text-brand-navy transition-colors">{{ $item }}</a></li>
-                        @endforeach
-                    </ul>
-                </div>
-
-                <div>
-                    <h4 class="font-outfit semi-bold text-white mb-6">Legal</h4>
-                    <ul class="space-y-3">
-                        @foreach (['Syarat & Ketentuan', 'Kebijakan Privasi', 'SLA', 'Disclaimer'] as $item)
-                            <li><a href="#" class="text-slate-900/70 text-sm font-medium hover:text-brand-navy transition-colors">{{ $item }}</a></li>
-                        @endforeach
-                    </ul>
-                </div>
+                @endif
             </div>
-
-            <div class="pt-8 border-t border-white/20 flex flex-col md:flex-row justify-between items-center gap-4">
-                <p class="text-slate-900/70 text-sm">&copy; {{ date('Y') }} {{ $settings['company_name'] ?? 'PT Main Epic Global' }}. All rights reserved.</p>
-                <div class="flex items-center gap-2 text-slate-900/70 text-sm">
-                    <i data-lucide="globe" class="w-4 h-4"></i>
-                    <span class="font-bold">Indonesia</span>
-                </div>
+            <nav aria-label="Navigasi footer">
+                <h2>Jelajahi</h2>
+                <ul>
+                    @foreach ($navItems as $item)
+                        <li><a href="{{ $item['href'] }}">{{ $item['label'] }}</a></li>
+                    @endforeach
+                </ul>
+            </nav>
+            <div>
+                <h2>Hubungi</h2>
+                <ul>
+                    @if (!empty($settings['contact_email']))<li><a href="mailto:{{ $settings['contact_email'] }}">{{ $settings['contact_email'] }}</a></li>@endif
+                    @if (!empty($settings['contact_phone']))<li><a href="tel:{{ preg_replace('/[^\d+]/', '', $settings['contact_phone']) }}">{{ $settings['contact_phone'] }}</a></li>@endif
+                    <li><a href="#contact">Formulir proyek</a></li>
+                </ul>
             </div>
         </div>
-    </footer>
+        <div class="footer__base">
+            <span>&copy; {{ date('Y') }} {{ $companyName }}. Hak cipta dilindungi.</span>
+            <a href="#main" class="to-top">Kembali ke atas <i data-lucide="arrow-up" aria-hidden="true"></i></a>
+        </div>
+    </div>
+</footer>
 
-{{-- Alpine.js untuk interaktivitas ringan (menu mobile, dsb) --}}
-<script src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js" defer></script>
+{{-- Dialog detail portofolio --}}
+<dialog id="work-dialog" class="dialog" aria-labelledby="work-dialog-title">
+    <button type="button" class="dialog__close" data-close aria-label="Tutup"><i data-lucide="x" aria-hidden="true"></i></button>
+    <div class="dialog__media"><img data-w="img" alt=""></div>
+    <div class="dialog__body">
+        <div class="work__cat" data-w="cat"></div>
+        <h2 class="h3" id="work-dialog-title" data-w="title"></h2>
+        <p class="work__client" data-w="client"></p>
+        <p data-w="desc"></p>
+        <div class="dialog__row">
+            <ul class="tags" data-w="tags" style="margin:0"></ul>
+            <a class="btn" data-w="link" href="#" target="_blank" rel="noopener">Kunjungi proyek</a>
+        </div>
+    </div>
+</dialog>
+
+{{-- Dialog sertifikat --}}
+<dialog id="cert-dialog" class="dialog dialog--cert" aria-labelledby="cert-dialog-title">
+    <button type="button" class="dialog__close" data-close aria-label="Tutup"><i data-lucide="x" aria-hidden="true"></i></button>
+    <div class="dialog__media"><img data-c="img" alt=""></div>
+    <div class="dialog__body">
+        <div class="cert__type" data-c="type"></div>
+        <h2 class="h3" id="cert-dialog-title" data-c="name"></h2>
+        <p data-c="meta" style="margin:.4rem 0 0"></p>
+    </div>
+</dialog>
+
+<div class="toast" role="status" aria-live="polite"><i data-lucide="check-circle-2" aria-hidden="true"></i><span></span></div>
 @endsection

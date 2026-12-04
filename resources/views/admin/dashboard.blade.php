@@ -1,97 +1,87 @@
 @extends('layouts.admin')
 
 @section('title', 'Dashboard')
+@section('actions')
+    <a href="{{ route('home') }}" target="_blank" rel="noopener" class="btn"><i data-lucide="external-link" aria-hidden="true"></i> Lihat website</a>
+@endsection
 
 @section('content')
-
 @php
-    $cards = [
-        ['label' => 'Total Layanan', 'value' => $stats['services'], 'icon' => 'bi-gear-fill', 'accent' => 'gold'],
-        ['label' => 'Total Portofolio', 'value' => $stats['portfolios'], 'icon' => 'bi-briefcase-fill', 'accent' => 'teal'],
-        ['label' => 'Anggota Tim', 'value' => $stats['team'], 'icon' => 'bi-people-fill', 'accent' => 'navy'],
-        ['label' => 'Partner/Klien', 'value' => $stats['partners'], 'icon' => 'bi-diagram-3-fill', 'accent' => 'teal'],
-        ['label' => 'Sertifikat/Penghargaan', 'value' => $stats['certifications'], 'icon' => 'bi-award-fill', 'accent' => 'gold'],
-        ['label' => 'Pesan Belum Dibaca', 'value' => $stats['unread_messages'], 'icon' => 'bi-envelope-fill', 'accent' => 'danger', 'sub' => 'dari ' . $stats['messages'] . ' total pesan'],
+    $hour = (int) now()->format('H');
+    $greeting = $hour < 11 ? 'Selamat pagi' : ($hour < 15 ? 'Selamat siang' : ($hour < 19 ? 'Selamat sore' : 'Selamat malam'));
+    $firstName = Str::of(auth()->user()->name ?? 'Admin')->explode(' ')->first();
+    $tiles = [
+        ['label' => 'Pesan belum dibaca', 'value' => $stats['unread_messages'], 'icon' => 'mail', 'route' => 'admin.messages.index', 'alert' => $stats['unread_messages'] > 0],
+        ['label' => 'Layanan', 'value' => $stats['services'], 'icon' => 'layers', 'route' => 'admin.services.index'],
+        ['label' => 'Portofolio', 'value' => $stats['portfolios'], 'icon' => 'briefcase', 'route' => 'admin.portfolios.index'],
+        ['label' => 'Anggota tim', 'value' => $stats['team'], 'icon' => 'users', 'route' => 'admin.team.index'],
+        ['label' => 'Partner & klien', 'value' => $stats['partners'], 'icon' => 'handshake', 'route' => 'admin.partners.index'],
+        ['label' => 'Sertifikat', 'value' => $stats['certifications'], 'icon' => 'award', 'route' => 'admin.certifications.index'],
     ];
 @endphp
 
-<div class="mb-4">
-    <p class="text-secondary small mb-0">Ringkasan konten dan aktivitas company profile.</p>
+<div class="hello">
+    <div>
+        <h2>{{ $greeting }}, {{ $firstName }}.</h2>
+        <p>
+            @if ($stats['unread_messages'] > 0)
+                Ada {{ $stats['unread_messages'] }} pesan baru dari calon klien yang menunggu balasan.
+            @else
+                Semua pesan sudah dibaca. Saatnya memperbarui portofolio?
+            @endif
+        </p>
+    </div>
+    <span class="row-sub">{{ now()->locale('id')->translatedFormat('l, d F Y') }}</span>
 </div>
 
-<div class="row row-cols-2 row-cols-md-3 row-cols-lg-6 g-3 mb-4">
-    @foreach ($cards as $card)
-        <div class="col">
-            <div class="bg-white rounded-3 p-3 shadow-sm h-100 border-start border-4 border-{{ $card['accent'] }}">
-                <div class="d-flex align-items-center justify-content-between mb-2">
-                    <span class="text-secondary text-uppercase small fw-semibold" style="font-size:.7rem; letter-spacing:.03em;">
-                        {{ $card['label'] }}
-                    </span>
-                    <i class="bi {{ $card['icon'] }} text-{{ $card['accent'] }}"></i>
-                </div>
-                <div class="fs-3 fw-bold {{ isset($card['sub']) ? 'text-danger' : '' }}">
-                    {{ $card['value'] }}
-                </div>
-                @isset($card['sub'])
-                    <div class="text-secondary small">{{ $card['sub'] }}</div>
-                @endisset
-            </div>
-        </div>
+<div class="tiles">
+    @foreach ($tiles as $tile)
+        <a href="{{ route($tile['route']) }}" class="tile {{ !empty($tile['alert']) ? 'tile--alert' : '' }}">
+            <span class="tile__icon"><i data-lucide="{{ $tile['icon'] }}" aria-hidden="true"></i></span>
+            <span class="tile__num">{{ $tile['value'] }}</span>
+            <span class="tile__label">{{ $tile['label'] }}</span>
+            <i class="tile__go" data-lucide="arrow-up-right" aria-hidden="true"></i>
+        </a>
     @endforeach
 </div>
 
-<div class="bg-white rounded-3 p-4 shadow-sm">
-    <div class="d-flex justify-content-between align-items-center mb-3">
-        <h6 class="fw-bold mb-0">Pesan Masuk Terbaru</h6>
-        <a href="{{ route('admin.messages.index') }}" class="small text-decoration-none fw-semibold">
-            Lihat Semua <i class="bi bi-arrow-right"></i>
-        </a>
-    </div>
+<div class="dash">
+    <section class="panel" aria-labelledby="inbox-title">
+        <div class="panel__head">
+            <div>
+                <h2 id="inbox-title">Pesan terbaru</h2>
+                <p>{{ $stats['messages'] }} pesan diterima sejauh ini</p>
+            </div>
+            <a href="{{ route('admin.messages.index') }}" class="btn btn--sm">Semua pesan</a>
+        </div>
+        @if ($latestMessages->isEmpty())
+            <x-admin.empty icon="inbox" title="Belum ada pesan" text="Pesan dari formulir kontak website akan muncul di sini." />
+        @else
+            <ul class="inbox">
+                @foreach ($latestMessages as $msg)
+                    <li class="{{ $msg->is_read ? '' : 'is-new' }}">
+                        <a href="{{ route('admin.messages.show', $msg) }}">
+                            <span class="avatar" aria-hidden="true">{{ mb_strtoupper(mb_substr($msg->name, 0, 1)) }}</span>
+                            <span style="min-width:0">
+                                <span class="inbox__who" style="display:block">{{ $msg->name }}@unless ($msg->is_read) <span class="badge badge--new" style="margin-left:.35rem">Baru</span>@endunless</span>
+                                <span class="inbox__msg" style="display:block">{{ $msg->service_needed ? $msg->service_needed . ': ' : '' }}{{ $msg->message }}</span>
+                            </span>
+                            <span class="inbox__when">{{ $msg->created_at->locale('id')->diffForHumans(null, true) }}</span>
+                        </a>
+                    </li>
+                @endforeach
+            </ul>
+        @endif
+    </section>
 
-    @if ($latestMessages->isEmpty())
-        <div class="text-center py-4">
-            <i class="bi bi-inbox fs-2 text-secondary d-block mb-2"></i>
-            <p class="text-secondary small mb-0">Belum ada pesan masuk.</p>
-        </div>
-    @else
-        <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0">
-                <thead>
-                    <tr class="text-secondary text-uppercase" style="font-size:.7rem; letter-spacing:.03em;">
-                        <th class="fw-semibold">Nama</th>
-                        <th class="fw-semibold">Email</th>
-                        <th class="fw-semibold">Pesan</th>
-                        <th class="fw-semibold">Status</th>
-                        <th></th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach ($latestMessages as $msg)
-                        <tr>
-                            <td class="fw-semibold">{{ $msg->name }}</td>
-                            <td class="text-secondary">{{ $msg->email }}</td>
-                            <td class="text-truncate text-secondary" style="max-width:250px;">
-                                {{ $msg->message }}
-                            </td>
-                            <td>
-                                @if ($msg->is_read)
-                                    <span class="badge bg-secondary-subtle text-secondary-emphasis">Dibaca</span>
-                                @else
-                                    <span class="badge badge-gold">Baru</span>
-                                @endif
-                            </td>
-                            <td class="text-end">
-                                <a href="{{ route('admin.messages.show', $msg) }}"
-                                   class="btn btn-sm btn-outline-secondary">
-                                    <i class="bi bi-eye"></i> Lihat
-                                </a>
-                            </td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
-        </div>
-    @endif
+    <section class="panel" aria-labelledby="quick-title">
+        <div class="panel__head"><h2 id="quick-title">Pintasan</h2></div>
+        <ul class="quick">
+            <li><a href="{{ route('admin.portfolios.create') }}"><span class="quick__icon"><i data-lucide="plus" aria-hidden="true"></i></span> Tambah proyek ke portofolio</a></li>
+            <li><a href="{{ route('admin.services.create') }}"><span class="quick__icon"><i data-lucide="plus" aria-hidden="true"></i></span> Tambah layanan baru</a></li>
+            <li><a href="{{ route('admin.settings.edit') }}#hero"><span class="quick__icon"><i data-lucide="pencil" aria-hidden="true"></i></span> Ubah judul dan gambar hero</a></li>
+            <li><a href="{{ route('admin.settings.edit') }}#stats"><span class="quick__icon"><i data-lucide="bar-chart-3" aria-hidden="true"></i></span> Perbarui angka pencapaian</a></li>
+        </ul>
+    </section>
 </div>
-
 @endsection
