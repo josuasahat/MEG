@@ -420,32 +420,55 @@
 {{-- ============ Partner & klien ============ --}}
 @if ($partners->isNotEmpty())
 @php
+    // enough names per copy that one copy is always wider than the screen
     $repeat = max(1, (int) ceil(8 / $partners->count()));
-    $group = collect(range(1, $repeat))->flatMap(fn () => $partners);
+    $rowA = collect(range(1, $repeat))->flatMap(fn () => $partners)->values();
+    $half = intdiv($partners->count(), 2);
+    $rowB = $rowA->slice($half)->concat($rowA->slice(0, $half))->reverse()->values();
+    $realCount = $partners->count();
+    $knot = '<svg class="ally__knot" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5 22.5 12 12 22.5 1.5 12Z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7.5 16.5 12 12 16.5 7.5 12Z" fill="currentColor"/></svg>';
 @endphp
-<section id="partners" class="section" aria-labelledby="partners-title" style="padding-top:0">
-    <div class="wrap">
-        <h2 id="partners-title" class="h3" style="margin-bottom:1.75rem;color:var(--muted);font-weight:600;font-family:var(--f-body);font-size:1.05rem">Dipercaya oleh perusahaan lintas industri</h2>
+<section id="partners" class="allies" aria-labelledby="partners-title">
+    <div class="wrap allies__head">
+        <h2 id="partners-title" class="h2">Dipercaya oleh perusahaan lintas industri</h2>
+        <p class="allies__hint" aria-hidden="true">
+            <i data-lucide="move-horizontal"></i>
+            <span class="allies__hint--mouse">Seret barisnya, arahkan kursor ke nama untuk melihat logo</span>
+            <span class="allies__hint--touch">Geser barisnya, ketuk nama untuk melihat logo</span>
+        </p>
     </div>
-    <div class="marquee" style="--dur: {{ max(24, $group->count() * 4) }}s">
-        <div class="marquee__track">
-            @foreach ([false, true] as $isClone)
-                @foreach ($group as $i => $partner)
-                    @php $hidden = $isClone || $i >= $partners->count(); @endphp
-                    @if ($partner->website_url)
-                        <a href="{{ $partner->website_url }}" target="_blank" rel="noopener" class="logo-tile" @if ($hidden) aria-hidden="true" tabindex="-1" @endif title="{{ $partner->name }}">
-                    @else
-                        <div class="logo-tile" @if ($hidden) aria-hidden="true" @endif title="{{ $partner->name }}">
-                    @endif
-                        @if ($partner->logo_url)
-                            <img src="{{ $partner->logo_url }}" alt="{{ $partner->name }}" loading="lazy">
-                        @else
-                            {{ $partner->name }}
-                        @endif
-                    @if ($partner->website_url)</a>@else</div>@endif
+
+    @foreach (['a' => $rowA, 'b' => $rowB] as $rowKey => $items)
+        <div class="allies__row allies__row--{{ $rowKey }}" @if ($rowKey === 'b') data-reverse aria-hidden="true" @endif>
+            <div class="allies__track">
+                @foreach ([false, true] as $isClone)
+                    <ul class="allies__list" @if ($isClone) aria-hidden="true" @endif>
+                        @foreach ($items as $i => $partner)
+                            @php $silent = $rowKey === 'b' || $isClone || $i >= $realCount; @endphp
+                            <li class="ally-item" @if ($silent && $rowKey === 'a' && !$isClone) aria-hidden="true" @endif>
+                                @if ($partner->website_url)
+                                    <a class="ally" href="{{ $partner->website_url }}" target="_blank" rel="noopener" draggable="false" @if ($silent) tabindex="-1" @endif
+                                       data-name="{{ $partner->name }}" data-logo="{{ $partner->logo_url }}" data-url="{{ $partner->website_url }}">
+                                        <span class="ally__name">{{ $partner->name }}</span>
+                                    </a>
+                                @else
+                                    <span class="ally" data-name="{{ $partner->name }}" data-logo="{{ $partner->logo_url }}">
+                                        <span class="ally__name">{{ $partner->name }}</span>
+                                    </span>
+                                @endif
+                                {!! $knot !!}
+                            </li>
+                        @endforeach
+                    </ul>
                 @endforeach
-            @endforeach
+            </div>
         </div>
+    @endforeach
+
+    <div class="allies__card" aria-hidden="true">
+        <span class="allies__card-logo"></span>
+        <strong class="allies__card-name"></strong>
+        <a class="allies__card-link" href="#" target="_blank" rel="noopener" tabindex="-1" hidden>Kunjungi situs <i data-lucide="external-link"></i></a>
     </div>
 </section>
 @endif
