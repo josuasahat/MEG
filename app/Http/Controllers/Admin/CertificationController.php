@@ -4,9 +4,9 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Certification;
+use App\Support\Media;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 
 class CertificationController extends Controller
@@ -28,7 +28,7 @@ class CertificationController extends Controller
         $validated = $this->validateData($request);
 
         if ($request->hasFile('image_file')) {
-            $validated['image'] = $request->file('image_file')->store('certifications', 'public');
+            $validated['image'] = Media::store($request->file('image_file'), 'certifications');
         }
 
         Certification::create($validated);
@@ -46,10 +46,8 @@ class CertificationController extends Controller
         $validated = $this->validateData($request);
 
         if ($request->hasFile('image_file')) {
-            if ($certification->image && !str_starts_with($certification->image, 'http')) {
-                Storage::disk('public')->delete($certification->image);
-            }
-            $validated['image'] = $request->file('image_file')->store('certifications', 'public');
+            Media::delete($certification->image);
+            $validated['image'] = Media::store($request->file('image_file'), 'certifications');
         }
 
         $certification->update($validated);
@@ -59,9 +57,7 @@ class CertificationController extends Controller
 
     public function destroy(Certification $certification): RedirectResponse
     {
-        if ($certification->image && !str_starts_with($certification->image, 'http')) {
-            Storage::disk('public')->delete($certification->image);
-        }
+        Media::delete($certification->image);
 
         $certification->delete();
 

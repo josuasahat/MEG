@@ -4,10 +4,9 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\SiteSetting;
+use App\Support\Media;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class SiteSettingController extends Controller
@@ -59,11 +58,9 @@ class SiteSettingController extends Controller
         if ($request->hasFile('hero_image_file')) {
             $oldImage = SiteSetting::allSettings()['hero_image'] ?? null;
 
-            if ($oldImage && !Str::startsWith($oldImage, ['http://', 'https://']) && Storage::disk('public')->exists($oldImage)) {
-                Storage::disk('public')->delete($oldImage);
-            }
+            Media::delete($oldImage);
 
-            $data['hero_image'] = $request->file('hero_image_file')->store('hero', 'public');
+            $data['hero_image'] = Media::store($request->file('hero_image_file'), 'hero');
         }
 
         unset($data['hero_image_file']);

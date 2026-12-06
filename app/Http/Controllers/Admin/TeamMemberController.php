@@ -4,9 +4,9 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\TeamMember;
+use App\Support\Media;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 
 class TeamMemberController extends Controller
@@ -28,7 +28,7 @@ class TeamMemberController extends Controller
         $validated = $this->validateData($request);
 
         if ($request->hasFile('photo_file')) {
-            $validated['photo'] = $request->file('photo_file')->store('team', 'public');
+            $validated['photo'] = Media::store($request->file('photo_file'), 'team');
         }
 
         TeamMember::create($validated);
@@ -46,10 +46,8 @@ class TeamMemberController extends Controller
         $validated = $this->validateData($request);
 
         if ($request->hasFile('photo_file')) {
-            if ($teamMember->photo && !str_starts_with($teamMember->photo, 'http')) {
-                Storage::disk('public')->delete($teamMember->photo);
-            }
-            $validated['photo'] = $request->file('photo_file')->store('team', 'public');
+            Media::delete($teamMember->photo);
+            $validated['photo'] = Media::store($request->file('photo_file'), 'team');
         }
 
         $teamMember->update($validated);
@@ -59,9 +57,7 @@ class TeamMemberController extends Controller
 
     public function destroy(TeamMember $teamMember): RedirectResponse
     {
-        if ($teamMember->photo && !str_starts_with($teamMember->photo, 'http')) {
-            Storage::disk('public')->delete($teamMember->photo);
-        }
+        Media::delete($teamMember->photo);
 
         $teamMember->delete();
 

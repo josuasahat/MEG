@@ -4,7 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\Storage;
+use App\Support\Media;
 
 class Partner extends Model
 {
@@ -42,6 +42,6 @@ class Partner extends Model
             return $this->logo;
         }
 
-        return Storage::url($this->logo);
+        return Media::url($this->logo);
     }
 }

@@ -1,0 +1,17 @@
+{
+    "$schema": "https://openapi.vercel.sh/vercel.json",
+    "framework": null,
+    "outputDirectory": "public",
+    "functions": {
+        "api/index.php": {
+            "runtime": "vercel-php@0.9.0",
+            "maxDuration": 30
+        }
+    },
+    "routes": [
+        { "src": "/(index\\.php)?", "dest": "/api/index.php" },
+        { "src": "/assets/(.*)", "headers": { "cache-control": "public, max-age=3600, must-revalidate" }, "continue": true },
+        { "handle": "filesystem" },
+        { "src": "/(.*)", "dest": "/api/index.php" }
+    ]
+}

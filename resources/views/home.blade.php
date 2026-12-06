@@ -2,13 +2,13 @@
 
 @php
     $companyName = $settings['company_name'] ?? 'PT Main Epic Global';
-    $logoUrl = asset('storage/logo.png');
+    $logoUrl = \App\Support\Media::logo();
     $monogram = collect(preg_split('/\s+/', trim(preg_replace('/^PT\.?\s+/i', '', $companyName))))
         ->filter()->take(3)->map(fn ($w) => mb_strtoupper(mb_substr($w, 0, 1)))->implode('');
     $website = $settings['contact_website'] ?? '';
     $websiteLabel = $website ? preg_replace('#^https?://#', '', rtrim($website, '/')) : '';
     $heroImage = !empty($settings['hero_image'])
-        ? (Str::startsWith($settings['hero_image'], ['http://', 'https://']) ? $settings['hero_image'] : asset('storage/' . $settings['hero_image']))
+        ? \App\Support\Media::url($settings['hero_image'])
         : null;
     $addressLines = preg_split('/\r?\n/', trim($settings['contact_address'] ?? ''));
     $city = trim(end($addressLines) ?: 'Indonesia');

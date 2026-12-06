@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="robots" content="noindex">
     <title>@yield('title', 'Dashboard') | Admin PT Main Epic Global</title>
-    <link rel="icon" href="{{ asset('storage/logo.png') }}">
+    <link rel="icon" href="{{ \App\Support\Media::logo() }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@50..150,600..900&family=Plus+Jakarta+Sans:wght@400..800&display=swap" rel="stylesheet">
@@ -40,7 +40,7 @@
 <div class="shell">
     <aside class="side" id="sidebar" aria-label="Menu admin">
         <a href="{{ route('admin.dashboard') }}" class="side__brand">
-            <img class="side__logo" src="{{ asset('storage/logo.png') }}" alt="" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'side__mark',textContent:'MEG'}))">
+            <img class="side__logo" src="{{ \App\Support\Media::logo() }}" alt="" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'side__mark',textContent:'MEG'}))">
             <span class="side__name">Main Epic Global<small>Studio konten</small></span>
         </a>
         <nav>

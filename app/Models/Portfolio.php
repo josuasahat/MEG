@@ -4,7 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\Storage;
+use App\Support\Media;
 
 class Portfolio extends Model
 {
@@ -50,6 +50,6 @@ class Portfolio extends Model
             return $this->image;
         }
 
-        return Storage::url($this->image);
+        return Media::url($this->image);
     }
 }
