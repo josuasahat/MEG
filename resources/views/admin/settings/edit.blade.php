@@ -9,7 +9,7 @@
 @php
     $v = fn ($key) => old($key, $settings[$key] ?? '');
     $heroPreview = !empty($settings['hero_image'])
-        ? (Str::startsWith($settings['hero_image'], ['http://', 'https://']) ? $settings['hero_image'] : asset('storage/' . $settings['hero_image']))
+        ? \App\Support\Media::url($settings['hero_image'])
         : null;
     $sections = [
         'general' => ['icon' => 'building-2', 'label' => 'Umum'],

@@ -4,9 +4,9 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Portfolio;
+use App\Support\Media;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 
 class PortfolioController extends Controller
@@ -29,7 +29,7 @@ class PortfolioController extends Controller
         $validated['tags'] = $this->parseTags($request->input('tags', ''));
 
         if ($request->hasFile('image_file')) {
-            $validated['image'] = $request->file('image_file')->store('portfolios', 'public');
+            $validated['image'] = Media::store($request->file('image_file'), 'portfolios');
         }
 
         Portfolio::create($validated);
@@ -48,10 +48,8 @@ class PortfolioController extends Controller
         $validated['tags'] = $this->parseTags($request->input('tags', ''));
 
         if ($request->hasFile('image_file')) {
-            if ($portfolio->image && !str_starts_with($portfolio->image, 'http')) {
-                Storage::disk('public')->delete($portfolio->image);
-            }
-            $validated['image'] = $request->file('image_file')->store('portfolios', 'public');
+            Media::delete($portfolio->image);
+            $validated['image'] = Media::store($request->file('image_file'), 'portfolios');
         }
 
         $portfolio->update($validated);
@@ -61,9 +59,7 @@ class PortfolioController extends Controller
 
     public function destroy(Portfolio $portfolio): RedirectResponse
     {
-        if ($portfolio->image && !str_starts_with($portfolio->image, 'http')) {
-            Storage::disk('public')->delete($portfolio->image);
-        }
+        Media::delete($portfolio->image);
 
         $portfolio->delete();
 

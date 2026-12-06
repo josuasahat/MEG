@@ -9,7 +9,7 @@
     <meta property="og:title" content="{{ $settings['company_name'] ?? 'PT Main Epic Global' }}">
     <meta property="og:description" content="{{ $settings['hero_subtitle'] ?? '' }}">
     <meta property="og:type" content="website">
-    <link rel="icon" href="{{ asset('storage/logo.png') }}">
+    <link rel="icon" href="{{ \App\Support\Media::logo() }}">
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

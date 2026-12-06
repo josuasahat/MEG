@@ -4,9 +4,9 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Partner;
+use App\Support\Media;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 
 class PartnerController extends Controller
@@ -28,7 +28,7 @@ class PartnerController extends Controller
         $validated = $this->validateData($request);
 
         if ($request->hasFile('logo_file')) {
-            $validated['logo'] = $request->file('logo_file')->store('partners', 'public');
+            $validated['logo'] = Media::store($request->file('logo_file'), 'partners');
         }
 
         Partner::create($validated);
@@ -46,10 +46,8 @@ class PartnerController extends Controller
         $validated = $this->validateData($request);
 
         if ($request->hasFile('logo_file')) {
-            if ($partner->logo && !str_starts_with($partner->logo, 'http')) {
-                Storage::disk('public')->delete($partner->logo);
-            }
-            $validated['logo'] = $request->file('logo_file')->store('partners', 'public');
+            Media::delete($partner->logo);
+            $validated['logo'] = Media::store($request->file('logo_file'), 'partners');
         }
 
         $partner->update($validated);
@@ -59,9 +57,7 @@ class PartnerController extends Controller
 
     public function destroy(Partner $partner): RedirectResponse
     {
-        if ($partner->logo && !str_starts_with($partner->logo, 'http')) {
-            Storage::disk('public')->delete($partner->logo);
-        }
+        Media::delete($partner->logo);
 
         $partner->delete();
 

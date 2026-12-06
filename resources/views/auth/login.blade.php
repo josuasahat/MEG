@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="robots" content="noindex">
     <title>Masuk | Admin PT Main Epic Global</title>
-    <link rel="icon" href="{{ asset('storage/logo.png') }}">
+    <link rel="icon" href="{{ \App\Support\Media::logo() }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@50..150,600..900&family=Plus+Jakarta+Sans:wght@400..800&display=swap" rel="stylesheet">
@@ -52,7 +52,7 @@
 
     <section class="login__panel">
         <div class="login__box">
-            <img src="{{ asset('storage/logo.png') }}" alt="PT Main Epic Global" style="height:56px;width:auto" onerror="this.remove()">
+            <img src="{{ \App\Support\Media::logo() }}" alt="PT Main Epic Global" style="height:56px;width:auto" onerror="this.remove()">
             <h1>Masuk ke studio konten</h1>
             <p>Gunakan akun admin PT Main Epic Global.</p>
 

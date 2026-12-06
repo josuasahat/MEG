@@ -9,12 +9,12 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        
+        // On a live server set ADMIN_EMAIL and ADMIN_PASSWORD before the first seed
         User::firstOrCreate(
-            ['email' => 'admin@mainepicglobal.com'],
+            ['email' => env('ADMIN_EMAIL', 'admin@mainepicglobal.com')],
             [
                 'name' => 'Admin PT Main Epic Global',
-                'password' => bcrypt('password123'),
+                'password' => bcrypt(env('ADMIN_PASSWORD', 'password123')),
             ]
         );
 

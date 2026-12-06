@@ -1,0 +1,19 @@
+# Installed fresh by the PHP runtime during the build
+/vendor
+/node_modules
+
+# Local-only data and secrets
+.env
+.env.*
+!.env.example
+/database/*.sqlite*
+/public/storage
+/storage/app/public/*
+/storage/framework/cache/data/*
+/storage/framework/sessions/*
+/storage/framework/views/*
+/storage/logs/*
+/bootstrap/cache/*.php
+
+/tests
+/.github

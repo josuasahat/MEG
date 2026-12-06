@@ -4,7 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\Storage;
+use App\Support\Media;
 
 class TeamMember extends Model
 {
@@ -43,6 +43,6 @@ class TeamMember extends Model
             return $this->photo;
         }
 
-        return Storage::url($this->photo);
+        return Media::url($this->photo);
     }
 }
